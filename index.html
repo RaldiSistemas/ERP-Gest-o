@@ -308,6 +308,19 @@
   .dina-ico{ display:inline-grid; place-items:center; margin-left:auto; width:26px; height:26px; border-radius:8px; border:1px solid rgba(255,90,44,.38); background:#fff; cursor:pointer; flex:none; transition:background .12s,transform .12s; }
   .dina-ico:hover{ background:rgba(255,90,44,.12); transform:translateY(-1px); }
   .dina-btn{ display:inline-flex; align-items:center; gap:9px; margin-top:10px; font:inherit; font-size:13px; font-weight:700; color:#c2410c; background:#fff; border:1.5px solid rgba(255,90,44,.5); border-radius:11px; padding:7px 14px 7px 9px; cursor:pointer; transition:background .12s,box-shadow .12s,transform .12s; }
+  .pc-btn{ display:inline-flex; align-items:center; gap:8px; margin-top:10px; font:inherit; font-size:13px; font-weight:700; color:var(--vermelho); background:#fff; border:1.5px solid rgba(152,36,36,.45); border-radius:11px; padding:7px 14px 7px 10px; cursor:pointer; transition:background .12s,box-shadow .12s,transform .12s; }
+  .pc-btn + .dina-btn, .dina-btn + .pc-btn{ margin-left:8px; }
+  .pc-btn:hover{ background:rgba(152,36,36,.07); box-shadow:0 4px 12px rgba(152,36,36,.18); transform:translateY(-1px); }
+  .pc-btn svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .pc-tot{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:12px; background:#fbeeee; border:1px solid rgba(152,36,36,.25); margin-bottom:12px; }
+  .pc-tot span{ font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--vermelho); }
+  .pc-tot b{ font-size:30px; line-height:1; color:var(--vermelho); font-variant-numeric:tabular-nums; }
+  .pc-lista{ display:flex; flex-direction:column; border:1px solid var(--linha); border-radius:12px; overflow:hidden; }
+  .pc-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 14px; border-top:1px solid var(--linha); }
+  .pc-row:first-child{ border-top:0; }
+  .pc-row .pc-p{ min-width:0; } .pc-row .pc-p b{ display:block; font-size:14px; } .pc-row .pc-p small{ display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pc-row .pc-n{ font-size:18px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pc-row .pc-n.nd{ font-size:13px; font-weight:600; color:var(--muted); }
   .dina-btn:hover{ background:rgba(255,90,44,.09); box-shadow:0 4px 12px rgba(255,90,44,.22); transform:translateY(-1px); }
   /* código de barras do Dinabox (OP impressa + tela do projeto) */
   .opz-dina{ margin-top:9px; text-align:left; break-inside:avoid; page-break-inside:avoid; }
@@ -17320,7 +17333,7 @@
       <div class="ap-card" style="--ap-cor:${v.cor}">
         <div class="ap-h" style="border-color:${v.cor}">
           <div><span class="ap-lbl">Ordem de Produção</span>
-            <div class="ap-num">${escHtml(o.numero)}</div>${dinaBtnOp(o)}</div>
+            <div class="ap-num">${escHtml(o.numero)}</div>${dinaBtnOp(o)}${apPecasBtn(o)}</div>
           <div class="ap-st" style="background:${v.cor}18;color:${v.cor}">
             <span class="dot" style="background:${v.cor}"></span>${v.label}</div>
         </div>
@@ -18815,6 +18828,30 @@ function chkMontHtml(c){
     if(it && Number(it.pecas)>0) return Number(it.pecas);
     const op=OPS.find(o=>o.atividade==='Liberado do PCP' && String(o.projeto||'').trim()===p && Number(o.pecasProjeto)>0);
     return op?Number(op.pecasProjeto):null;
+  }
+  /* --- Peças do lote na tela de Apontamento (só OP de Corte) ---
+     Usa pecasDoProjeto(): 1º lote agrupado (Liberação de lote), 2º a OP "Liberado do PCP" do projeto. */
+  const PECAS_SVG='<svg viewBox="0 0 24 24"><rect x="3" y="13.5" width="18" height="4.5" rx="1"/><rect x="5" y="8.5" width="14" height="4.5" rx="1"/><rect x="7" y="3.5" width="10" height="4.5" rx="1"/><path d="M3 21h18"/></svg>';
+  function apEhCorte(o){ return String(o&&o.atividade||'').trim().toLowerCase()==='corte'; }
+  function apPecasBtn(o){
+    if(!apEhCorte(o)) return '';
+    return `<button class="pc-btn" onclick="apPecasOp('${o.id}')" title="Quantidade de peças do lote e de cada projeto">${PECAS_SVG}Peças do lote</button>`;
+  }
+  function apPecasOp(id){
+    const o=OPS.find(x=>x.id===id); if(!o) return;
+    let pl=(o.projetosLote||[]).filter(Boolean);
+    if(!pl.length && o.projeto) pl=[{projeto:o.projeto}];
+    const linhas=pl.map(r=>({ projeto:String(r.projeto||'').trim(), desc:[r.cliente,r.ambiente].filter(Boolean).join(' · '), n:pecasDoProjeto(o.lote,r.projeto) }));
+    const soma=linhas.reduce((t,r)=>t+(r.n||0),0);
+    const total=soma>0?soma:(pecasDoLote(o.lote)||0);
+    const sem=linhas.filter(r=>r.n==null).length;
+    abrirModal('Peças do lote '+escHtml(o.lote||''),
+      `<div class="pc-tot"><span>Total de peças do lote</span><b>${total>0?fmtNum(total):'—'}</b></div>
+       <div class="pc-lista">${linhas.map(r=>`<div class="pc-row">
+          <div class="pc-p"><b>Projeto ${escHtml(r.projeto)||'—'}</b>${r.desc?`<small>${escHtml(r.desc)}</small>`:''}</div>
+          ${r.n!=null?`<div class="pc-n">${fmtNum(r.n)} <span style="font-size:12px;font-weight:600;color:var(--muted)">peças</span></div>`:`<div class="pc-n nd">sem peças informadas</div>`}</div>`).join('')}</div>
+       ${sem?`<p class="fld-hint" style="margin-top:10px">${sem} projeto(s) sem número de peças informado na Liberação do projeto; o total considera só os informados.</p>`:''}`,
+      `<button class="btn btn-ghost" onclick="fecharModal()">Fechar</button>`);
   }
   function folhaOPBase(o){
     const S=opSetorDe(o.setor), v=ST_OP[stOp(o)];
