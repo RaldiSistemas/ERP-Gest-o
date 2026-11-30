@@ -3526,6 +3526,21 @@
   .chk-b.ok.on{ background:#2f8f46; border-color:#2f8f46; color:#fff; }
   .chk-b.na.on{ background:#7b7b85; border-color:#7b7b85; color:#fff; }
   .chk-b.obs{ padding:7px 9px; }
+  .chk-b.eye{ padding:7px 9px; }
+  .chk-b.eye svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .chk-b.eye.has{ border-color:var(--vermelho); color:var(--vermelho); background:#fbeeee; }
+  .cf-up{ display:flex; flex-direction:column; gap:12px; }
+  .cf-up p{ font-size:13px; color:var(--muted); margin:0; line-height:1.45; }
+  .cf-drop{ display:flex; align-items:center; justify-content:center; gap:8px; padding:18px; border:2px dashed var(--linha); border-radius:12px; cursor:pointer; font-weight:700; font-size:13.5px; color:var(--texto); background:#fafafb; }
+  .cf-drop:hover{ border-color:var(--vermelho); color:var(--vermelho); }
+  .cf-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .cf-grid a,.cf-grid div.cf-th{ position:relative; display:block; border-radius:10px; overflow:hidden; border:1px solid var(--linha); background:#f1f1f3; aspect-ratio:4/3; }
+  .cf-grid img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .cf-grid .cf-x{ position:absolute; top:5px; right:5px; width:22px; height:22px; border:0; border-radius:50%; background:rgba(0,0,0,.6); color:#fff; font-size:14px; line-height:22px; cursor:pointer; padding:0; }
+  .cf-meta{ font-size:12px; color:var(--muted); }
+  .cf-fotos{ display:flex; flex-direction:column; gap:12px; }
+  .cf-fotos img{ width:100%; height:auto; display:block; border-radius:10px; border:1px solid var(--linha); background:#f1f1f3; }
+  .cf-big .rx-box{ width:min(900px,100%); }
   .chk-b.obs.has{ border-color:var(--vermelho); color:var(--vermelho); background:#fbeeee; }
   .chk-foot{ display:flex; align-items:center; gap:10px; padding:12px 22px; background:#fff; border-top:1px solid var(--linha); }
   .chk-fim{ opacity:.55; transition:opacity .2s; }
@@ -9027,7 +9042,7 @@
     ov.onclick=e=>{ if(e.target===ov) fecharModal(); };
     setTimeout(()=>{ const i=ov.querySelector('input,select'); if(i) i.focus(); },40);
   }
-  function fecharModal(){ const ov=document.getElementById('modalOv'); ov.classList.remove('open'); ov.innerHTML=''; }
+  function fecharModal(){ const ov=document.getElementById('modalOv'); ov.classList.remove('open','cf-big'); ov.innerHTML=''; }
 
   function formTipo(cod){
     const t=cod?TIPOS.find(x=>x.codigo===cod):null;
@@ -17831,6 +17846,7 @@ function chkMontHtml(c){
       "Conferir modulação do Dinabox (medidas de módulos iguais, posição, se encostam um no outro ou na parede, se não tem nada voando, divisórias…)",
       "Abrir gavetas e portas para conferir que não peguem em nada na hora da abertura",
       "Conferir se as dobradiças não pegam em nada ou estão bugadas, principalmente depurador e roupeiro (se aplicar material, puxador ou outra coisa depois de deslocar, ela vai bugar)",
+      "Conferir a furação na base quando houver deslocamento do recuo da caixa para a dobradiça",
       "Conferir modelo das corrediças e dobradiças",
       "Conferir se as corrediças não estão passando do fundo do móvel",
       "Conferir se espelhos orgânicos estão na posição certa (quando copia e cola, às vezes ele espelha)",
@@ -17883,8 +17899,10 @@ function chkMontHtml(c){
       "Painéis com encaixes e enchimentos devem ser agrupados juntos",
       "O que for geometria não tem como agrupar pelo Dinabox, apenas pelo “criar grupo” do SketchUp"]}
   ];
+  // Itens com "olhinho" de fotos de referência (galeria única, compartilhada por todos, fora da OP)
+  const CHK_FOTO_ITENS={ "Conferir a furação na base quando houver deslocamento do recuo da caixa para a dobradiça":{k:'chk_furacao_base',t:'Furação na base — recuo da caixa para a dobradiça'} };
   const CHK_ITENS=[];
-  CHK_SECOES.forEach((s,si)=>s.i.forEach(t=>CHK_ITENS.push({id:'i'+(CHK_ITENS.length+1),s:si,t})));
+  CHK_SECOES.forEach((s,si)=>s.i.forEach(t=>CHK_ITENS.push({id:'i'+(CHK_ITENS.length+1),s:si,t,foto:(CHK_FOTO_ITENS[t]||null)})));
   const CHKS={};      // rascunhos em memória, por OP (não se perdem ao fechar/reabrir a tela)
   let CHK_ATUAL=null;
 
@@ -17919,6 +17937,7 @@ function chkMontHtml(c){
               <div class="chk-ob" id="co-${it.id}"><textarea rows="2" placeholder="Observação (opcional)…" oninput="chkObsTxt('${it.id}',this.value)">${escHtml(c.o[it.id]||'')}</textarea></div>
             </div>
             <div class="chk-acts">
+              ${it.foto?`<button class="chk-b eye" id="ce-${it.id}" data-fk="${it.foto.k}" title="Fotos de referência" aria-label="Fotos de referência" onclick="chkFoto('${it.foto.k}')">${EYE_SVG}</button>`:''}
               <button class="chk-b ok" onclick="chkSet('${it.id}','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Conferido</button>
               <button class="chk-b na" onclick="chkSet('${it.id}','na')">N/A</button>
               <button class="chk-b obs" id="cb-${it.id}" title="Adicionar observação" onclick="chkObs('${it.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
@@ -17959,9 +17978,86 @@ function chkMontHtml(c){
       </div>`;
     ov.classList.add('open');
     CHK_ITENS.forEach(it=>chkPinta(it.id));
+    chkFotosLigar(); chkFotosPinta();
     CHK_SECOES.forEach((s,si)=>{ if(c.fechadas[si]) document.getElementById('cs-'+si).classList.add('closed'); });
     chkAtualiza(); chkAtualizaLT();
     document.getElementById('chkMain').scrollTop=0;
+  }
+
+  /* --- Fotos de referência dos itens com olhinho ---
+     Galeria única por item (não é por OP), em pastaAnexos/<chave>/<id> -> {id,nome,url,tipo,tam,em,por}.
+     Só dá para enviar quando ainda não há foto; depois o olhinho apenas mostra. Imagem vai para o Cloudinary. */
+  let CHK_FOTOS={}, CHK_FOTOS_ON=false, CHK_FOTO_TMP=[], CHK_FOTO_ENV=false;
+  function chkFotosLigar(){
+    if(CHK_FOTOS_ON) return; CHK_FOTOS_ON=true;
+    Object.keys(CHK_FOTO_ITENS).map(t=>CHK_FOTO_ITENS[t].k).forEach(k=>{
+      db.ref('pastaAnexos/'+k).on('value',sn=>{
+        CHK_FOTOS[k]=Object.values(sn.val()||{}).filter(Boolean).sort((a,b)=>String(a.em||'').localeCompare(String(b.em||'')));
+        chkFotosPinta();
+        const v=document.getElementById('cfView'); if(v&&v.dataset.k===k) chkFotoVer(k,true);
+      },e=>console.warn('chk fotos:',e.message));
+    });
+  }
+  function chkFotosPinta(){
+    document.querySelectorAll('.chk-b.eye').forEach(b=>{ const n=(CHK_FOTOS[b.dataset.fk]||[]).length;
+      b.classList.toggle('has',n>0); b.title=n?('Ver fotos ('+n+')'):'Adicionar fotos de referência'; });
+  }
+  function chkFotoTitulo(k){ const t=Object.values(CHK_FOTO_ITENS).find(x=>x.k===k); return t?t.t:'Fotos'; }
+  function chkFoto(k){ ((CHK_FOTOS[k]||[]).length)?chkFotoVer(k):chkFotoUpForm(k); }
+  function chkFotoVer(k,silencioso){
+    const l=CHK_FOTOS[k]||[]; if(!l.length){ if(silencioso) fecharModal(); return; }
+    const ult=l[l.length-1], d=ult.em?new Date(ult.em).toLocaleDateString('pt-BR'):'';
+    abrirModal(escHtml(chkFotoTitulo(k)),
+      `<div class="cf-up" id="cfView" data-k="${k}">
+        <div class="cf-fotos">${l.map(a=>`<img src="${escHtml(a.url)}" alt="${escHtml(chkFotoTitulo(k))}">`).join('')}</div>
+        <div class="cf-meta">${l.length} foto(s)${ult.por?' · enviadas por '+escHtml(ult.por):''}${d?' em '+d:''}.</div></div>`,
+      `<button class="btn btn-ghost" onclick="fecharModal()">Fechar</button>`);
+    const ov=document.getElementById('modalOv'); if(ov) ov.classList.add('cf-big');
+  }
+  function chkFotoUpForm(k){
+    CHK_FOTO_TMP=[]; CHK_FOTO_ENV=false;
+    abrirModal(escHtml(chkFotoTitulo(k)),
+      `<div class="cf-up" id="cfUp" data-k="${k}">
+        <p>Envie uma ou mais fotos de referência. <b>O envio só pode ser feito esta vez</b>: depois de salvas, as fotos ficam visíveis para todos ao clicar no olhinho.</p>
+        <label class="cf-drop">${EYE_SVG} Escolher fotos
+          <input type="file" accept="image/*" multiple hidden onchange="chkFotoEscolheu(this)"></label>
+        <div class="cf-grid" id="cfPrev"></div><div class="cf-meta" id="cfSt"></div></div>`,
+      `<button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button>
+       <button class="btn btn-primary" id="cfSalvar" disabled onclick="chkFotoSalvar('${k}')">Salvar fotos</button>`);
+  }
+  function chkFotoEscolheu(inp){
+    const novos=[...(inp.files||[])].filter(f=>/^image\//.test(f.type)); inp.value='';
+    if(!novos.length){ toast('Escolha apenas imagens'); return; }
+    CHK_FOTO_TMP=CHK_FOTO_TMP.concat(novos); chkFotoPrev();
+  }
+  function chkFotoPrev(){
+    const g=document.getElementById('cfPrev'); if(!g) return;
+    g.innerHTML=CHK_FOTO_TMP.map((f,i)=>`<div class="cf-th"><img src="${URL.createObjectURL(f)}" alt=""><button type="button" class="cf-x" title="Tirar" onclick="chkFotoTira(${i})">×</button></div>`).join('');
+    const b=document.getElementById('cfSalvar'); if(b) b.disabled=!CHK_FOTO_TMP.length||CHK_FOTO_ENV;
+    const st=document.getElementById('cfSt'); if(st&&!CHK_FOTO_ENV) st.textContent=CHK_FOTO_TMP.length?CHK_FOTO_TMP.length+' foto(s) selecionada(s)':'';
+  }
+  function chkFotoTira(i){ if(CHK_FOTO_ENV) return; CHK_FOTO_TMP.splice(i,1); chkFotoPrev(); }
+  async function chkFotoSalvar(k){
+    if(CHK_FOTO_ENV||!CHK_FOTO_TMP.length) return;
+    const st=document.getElementById('cfSt'), b=document.getElementById('cfSalvar');
+    CHK_FOTO_ENV=true; if(b) b.disabled=true;
+    try{
+      // alguém pode ter enviado enquanto esta tela estava aberta: não deixa sobrescrever
+      const ja=await db.ref('pastaAnexos/'+k).once('value');
+      if(ja.exists()){ CHK_FOTO_ENV=false; CHK_FOTO_TMP=[]; toast('Já existem fotos salvas para este item'); chkFotoVer(k); return; }
+      const upd={}, lista=CHK_FOTO_TMP.slice();
+      for(let i=0;i<lista.length;i++){
+        if(st) st.textContent='Enviando '+(i+1)+' de '+lista.length+'…';
+        const f=lista[i], blob=await desigPrepararFoto(f), url=await desigCloud(blob,'foto.jpg');
+        const id='an'+Date.now()+Math.floor(Math.random()*900+100)+i;
+        upd[id]={id,projeto:'Checklist · '+chkFotoTitulo(k),nome:f.name,url,tipo:'img',tam:blob.size,em:new Date().toISOString(),por:usuarioAtual()};
+      }
+      await db.ref('pastaAnexos/'+k).update(upd);      // grava tudo de uma vez
+      CHK_FOTO_TMP=[]; CHK_FOTO_ENV=false; toast('Fotos salvas'); chkFotoVer(k);
+    }catch(e){
+      CHK_FOTO_ENV=false; if(b) b.disabled=false; if(st) st.textContent='';
+      toast('Erro ao enviar: '+(e&&e.message?e.message:e));
+    }
   }
   function fecharChecklist(){ const cv=document.getElementById('cfgOv'); if(cv){ cv.classList.remove('open'); cv.innerHTML=''; } const pk=document.getElementById('cfgPk'); if(pk) pk.remove(); const ov=document.getElementById('chkOv'); if(ov){ ov.classList.remove('open'); ov.innerHTML=''; } }
   function chkC(){ return CHKS[CHK_ATUAL]; }
