@@ -2217,14 +2217,126 @@
   .opz-orig .o-h{ display:flex; align-items:center; gap:7px; padding:3px 8px; background:#f4f2ec; border-bottom:1px solid #e0ded5; font-size:9px; font-weight:700; color:#2c2c33; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .opz-orig .o-h i{ display:inline-block; width:20px; height:9px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); }
   .opz-orig .o-h .o-t{ margin-left:auto; color:#9E1B1B; font-variant-numeric:tabular-nums; }
-  .opz-orig .o-r{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:3px 8px; font-size:9.5px; line-height:1.3; }
+  .opz-orig .o-r{ display:grid; grid-template-columns:12px minmax(0,1fr) auto; align-items:center; gap:10px; padding:3px 8px; font-size:9.5px; line-height:1.3; }
   .opz-orig .o-r + .o-r{ border-top:1px solid #efede6; }
   .opz-orig .o-n{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; min-width:0; }
   .opz-orig .o-n b{ color:#1f1f25; font-weight:700; }
   .opz-orig .o-n .a{ color:#55555e; }
   .opz-orig .o-n .p{ font-size:8px; font-weight:600; color:#77777f; background:#f1efe9; border-radius:8px; padding:0 6px; }
+  /* quadradinho para a bancada marcar "já cortado" e linha para anotar a sobra medida */
+  .opz-orig .o-ck{ width:11px; height:11px; border:1.4px solid #3a3a42; border-radius:2px; background:#fff; display:inline-block; }
+  .opz-orig .o-s{ display:flex; align-items:flex-end; justify-content:flex-end; gap:5px; padding:4px 8px 3px; border-top:1px solid #e0ded5; background:#fbfaf8; font-size:9px; font-weight:600; color:#55555e; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .opz-orig .o-s .ln{ display:inline-block; width:78px; height:11px; border-bottom:1px solid #3a3a42; }
   .opz-orig .o-m{ font-weight:700; color:#2c2c33; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .opz-plano-c span.q{ font-weight:600; }
+  /* ===== Laminado: fitas cortadas (apontamento) ===== */
+  .lam-box{ margin:14px 0 6px; border:1px solid #e3e1d8; border-radius:14px; background:#fff; overflow:hidden; }
+  .lam-h{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px 11px; }
+  .lam-h b{ display:block; font-size:15px; color:#1f1f25; }
+  .lam-h span{ font-size:12px; color:#77777f; }
+  .lam-pct{ text-align:right; line-height:1.05; }
+  .lam-pct b{ font-size:28px; font-weight:800; color:#9E1B1B; font-variant-numeric:tabular-nums; }
+  .lam-pct small{ display:block; margin-top:2px; font-size:11px; color:#77777f; }
+  .lam-bar{ height:7px; background:#efede6; }
+  .lam-bar i{ display:block; height:100%; background:#9E1B1B; border-radius:0 4px 4px 0; transition:width .35s ease; }
+  .lam-box.ok .lam-pct b{ color:#2f8f46; }
+  .lam-box.ok .lam-bar i{ background:#2f8f46; }
+  .lam-aviso{ margin:12px 14px 0; padding:9px 12px; border-radius:8px; background:#fdecec; border:1px solid #f1b9b9; color:#a31818; font-size:12.5px; font-weight:600; }
+  .lam-g{ margin:12px 14px; border:1px solid #e0ded5; border-radius:11px; overflow:hidden; background:#fff; }
+  .lam-gh{ display:flex; align-items:center; gap:10px; padding:9px 14px; background:#f4f2ec; border-bottom:1px solid #e0ded5; }
+  .lam-gh i{ flex:none; width:30px; height:14px; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); }
+  .lam-gh .gn{ min-width:0; flex:1; }
+  .lam-gh .gn b{ display:block; font-size:13px; color:#1f1f25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lam-gh .gn span{ font-size:11px; color:#77777f; }
+  .lam-gh .gt{ font-size:13px; font-weight:800; color:#9E1B1B; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .lam-r{ display:grid; grid-template-columns:26px minmax(0,1fr) auto; align-items:center; gap:12px; width:100%; min-height:48px; padding:10px 14px; background:#fff; border:0; border-top:1px solid #efede6; border-left:4px solid transparent; text-align:left; font:inherit; color:inherit; cursor:pointer; transition:background .15s; }
+  .lam-gh + .lam-r{ border-top:0; }
+  .lam-r:disabled{ cursor:default; opacity:1; }
+  .lam-r:not(:disabled):hover{ background:#faf9f5; }
+  .lam-ck{ width:24px; height:24px; border:2px solid #3a3a42; border-radius:7px; background:#fff; display:grid; place-items:center; transition:all .15s; }
+  .lam-ck svg{ width:15px; height:15px; stroke:#fff; stroke-width:3.4; fill:none; stroke-linecap:round; stroke-linejoin:round; opacity:0; transform:scale(.6); transition:all .15s; }
+  .lam-r.on{ background:#f3faf4; }
+  .lam-r.on .lam-ck{ background:#2f8f46; border-color:#2f8f46; }
+  .lam-r.on .lam-ck svg{ opacity:1; transform:none; }
+  .lam-r.on .ln b, .lam-r.on .lm{ color:#5b7a61; }
+  .lam-r.err{ background:#fdecec; border-left-color:#d32020; animation:lamTrem .35s; }
+  .lam-r.err .lam-ck{ border-color:#d32020; }
+  .lam-r.err .ln b{ color:#a31818; }
+  @keyframes lamTrem{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .lam-r .ln{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; min-width:0; font-size:14px; }
+  .lam-r .ln b{ color:#1f1f25; font-weight:700; }
+  .lam-r .ln .a{ color:#55555e; }
+  .lam-r .ln .p{ font-size:10.5px; font-weight:600; color:#77777f; background:#f1efe9; border-radius:9px; padding:1px 8px; }
+  .lam-r .lm{ font-size:15px; font-weight:800; color:#2c2c33; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .lam-s{ display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:9px 14px; background:#fbfaf8; border-top:1px solid #e0ded5; font-size:12px; font-weight:600; color:#55555e; }
+  .lam-s input{ width:96px; padding:7px 9px; border:1px solid #cfcdc2; border-radius:8px; background:#fff; font:700 14px inherit; font-family:inherit; text-align:right; color:#1f1f25; }
+  .lam-s input:focus{ outline:2px solid #9E1B1B33; border-color:#9E1B1B; }
+  .lam-s input:disabled{ background:#f1efe9; color:#77777f; }
+  .lam-mini{ margin-top:7px; }
+  .lam-mini .lm-t{ display:flex; justify-content:space-between; align-items:baseline; font-size:10.5px; font-weight:600; color:#55555e; }
+  .lam-mini .lm-t b{ font-size:13px; font-weight:800; color:#9E1B1B; font-variant-numeric:tabular-nums; }
+  .lam-mini .lm-b{ height:5px; margin-top:3px; border-radius:3px; background:#e9e7df; overflow:hidden; }
+  .lam-mini .lm-b i{ display:block; height:100%; background:#9E1B1B; border-radius:3px; transition:width .35s; }
+  .lam-mini small{ display:block; margin-top:2px; font-size:10px; color:#8d8d95; }
+  .lam-mini.ok .lm-t b{ color:#2f8f46; } .lam-mini.ok .lm-b i{ background:#2f8f46; }
+  /* ===== Consumo de Fitas ===== */
+  .cons-kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .cons-kpi{ background:var(--surface); border:1px solid var(--linha); border-radius:14px; padding:13px 16px; }
+  .cons-kpi span{ display:block; font-size:11.5px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
+  .cons-kpi b{ display:block; margin-top:3px; font-size:26px; font-weight:800; color:var(--texto); font-variant-numeric:tabular-nums; }
+  .cons-kpi.v b{ color:var(--vermelho); } .cons-kpi.g b{ color:#2f8f46; }
+  .cons-bar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .cons-bar .search{ flex:1; min-width:240px; }
+  .cons-seg{ display:inline-flex; background:var(--surface); border:1px solid var(--linha); border-radius:10px; padding:3px; gap:2px; }
+  .cons-seg button{ border:0; background:transparent; font:inherit; font-size:13px; font-weight:600; color:var(--muted); padding:6px 12px; border-radius:7px; cursor:pointer; white-space:nowrap; }
+  .cons-seg button.on{ background:var(--vermelho); color:#fff; }
+  .cons-seg button small{ margin-left:5px; opacity:.75; font-weight:600; }
+  .cons-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:14px; }
+  .cons-card{ display:flex; flex-direction:column; gap:12px; text-align:left; font:inherit; color:inherit; background:var(--surface); border:1px solid var(--linha); border-radius:16px; padding:16px; cursor:pointer; transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .cons-card:hover{ transform:translateY(-2px); box-shadow:0 8px 22px rgba(35,36,40,.10); border-color:rgba(75,75,85,.28); }
+  .cons-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .cons-lote small{ display:block; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .cons-lote b{ font-family:ui-monospace,monospace; font-size:24px; font-weight:800; color:var(--vermelho); line-height:1.1; }
+  .cons-pill{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .cons-pill i{ width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .cons-cli{ font-size:13px; color:var(--texto); line-height:1.35; min-height:18px; }
+  .cons-cli span{ color:var(--muted); }
+  .cons-mid{ display:flex; align-items:center; gap:16px; }
+  .cons-ring{ position:relative; flex:none; width:68px; height:68px; }
+  .cons-ring svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .cons-ring circle{ fill:none; stroke-width:7; }
+  .cons-ring .t{ stroke:#ebe9e1; } .cons-ring .p{ stroke:#982424; stroke-linecap:round; transition:stroke-dasharray .5s; }
+  .cons-ring.ok .p{ stroke:#2f8f46; } .cons-ring.zero .p{ stroke:transparent; }
+  .cons-ring b{ position:absolute; inset:0; display:grid; place-items:center; font-size:16px; font-weight:800; color:var(--texto); font-variant-numeric:tabular-nums; }
+  .cons-ring.lg{ width:104px; height:104px; } .cons-ring.lg b{ font-size:25px; } .cons-ring.lg circle{ stroke-width:8; }
+  .cons-st{ display:flex; flex-direction:column; gap:3px; font-size:12.5px; color:var(--muted); min-width:0; }
+  .cons-st b{ color:var(--texto); font-weight:700; font-variant-numeric:tabular-nums; }
+  .cons-foot{ display:flex; align-items:center; justify-content:space-between; padding-top:11px; border-top:1px solid var(--linha); font-size:12px; color:var(--muted); }
+  .cons-foot .ver{ font-weight:700; color:var(--vermelho); }
+  /* detalhe */
+  .cons-res{ display:flex; align-items:center; gap:22px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--linha); border-radius:16px; padding:18px 20px; margin-bottom:16px; }
+  .cons-tiles{ flex:1; min-width:260px; display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+  .cons-tile{ background:var(--content); border-radius:12px; padding:10px 13px; }
+  .cons-tile span{ display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .cons-tile b{ display:block; margin-top:2px; font-size:19px; font-weight:800; color:var(--texto); font-variant-numeric:tabular-nums; }
+  .cons-tile small{ font-size:11.5px; color:var(--muted); font-weight:500; }
+  .cons-fg{ background:var(--surface); border:1px solid var(--linha); border-radius:14px; overflow:hidden; margin-bottom:14px; }
+  .cons-fh{ display:flex; align-items:center; gap:12px; padding:11px 16px; background:#f4f2ec; border-bottom:1px solid var(--linha); }
+  .cons-fh i{ flex:none; width:34px; height:16px; border-radius:4px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); }
+  .cons-fh .n{ flex:1; min-width:0; } .cons-fh .n b{ display:block; font-size:14px; color:var(--texto); } .cons-fh .n span{ font-size:12px; color:var(--muted); }
+  .cons-fh .q{ text-align:right; font-size:12px; color:var(--muted); } .cons-fh .q b{ display:block; font-size:14px; color:var(--vermelho); font-variant-numeric:tabular-nums; }
+  .cons-r{ display:grid; grid-template-columns:26px minmax(0,1fr) auto; align-items:center; gap:12px; padding:11px 16px; border-top:1px solid #efede6; }
+  .cons-fh + .cons-r{ border-top:0; }
+  .cons-r .ck{ width:24px; height:24px; border-radius:7px; border:2px solid #c9c7bd; display:grid; place-items:center; }
+  .cons-r .ck svg{ width:15px; height:15px; stroke:#fff; stroke-width:3.4; fill:none; stroke-linecap:round; stroke-linejoin:round; display:none; }
+  .cons-r.on{ background:#f6fbf7; } .cons-r.on .ck{ background:#2f8f46; border-color:#2f8f46; } .cons-r.on .ck svg{ display:block; }
+  .cons-r .who{ font-size:14px; } .cons-r .who b{ font-weight:700; } .cons-r .who .a{ color:var(--muted); margin-left:7px; }
+  .cons-r .who .p{ margin-left:7px; font-size:10.5px; font-weight:600; color:var(--muted); background:#f1efe9; border-radius:9px; padding:1px 8px; }
+  .cons-r .quando{ display:block; margin-top:2px; font-size:11.5px; color:#5b7a61; }
+  .cons-r.pend .quando{ color:#a0a0a8; }
+  .cons-r .m{ font-size:15px; font-weight:800; color:var(--texto); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .cons-sb{ display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:10px 16px; background:#fbfaf8; border-top:1px solid var(--linha); font-size:12.5px; font-weight:600; color:var(--muted); }
+  .cons-sb b{ font-size:15px; color:var(--texto); font-variant-numeric:tabular-nums; } .cons-sb em{ font-style:normal; color:#a0a0a8; font-weight:500; }
   /* plano de corte desenhado abaixo de cada fita que precisa ser aberta */
   .opz-tfita tr.has-plano td{ border-bottom:0; }
   .opz-plano td{ padding:0 7px 8px; border-bottom:1px solid #dcdcd4; }
@@ -4648,7 +4760,7 @@
   const MODULES = [
     {id:'orc', label:'Orçamentos', icon:I.orc, tree:[ {label:'Lista de Orçamentos'}, {label:'Kanban de Orçamentos'}, {label:'Agenda'}, {label:'Cronograma de Medição'}, {label:'Dados do projeto'}, {label:'Pasta de produção'}, {label:'Mapa'} ]},
     {id:'pcp', label:'PCP', icon:I.pcp, tree:[
-      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Solicitações de fita','Histórico de simulações de fita','Simulação de Estoque']},
+      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Solicitações de fita','Histórico de simulações de fita','Consumo de Fitas','Simulação de Estoque']},
       {label:'Ordens de Produção', children:['Painel de Controle','Emissão de OP','Apontamento','Acompanhamento da Produção','Pendências de Pintura','Rendimento','Equipe Produtiva']},
       {label:'Pasta de produção', children:['Designações de Projetos','Orientações do projeto','Visualizador 3D (Dinabox)']},
       {label:'Liberação de lote', children:['Projetos liberados','Lotes agrupados']},
@@ -4664,7 +4776,7 @@
       {label:'Cadastros', children:['Produtos','Desenhos Técnicos'], badgeOn:'Produtos'} ]},
     {id:'est', label:'Estoque', icon:I.est, tree:[
       {label:'Cadastro', children:['Raiz do produto','Cadastro simples (insumos)','Cadastro de Cores','Cadastro de centro de custo (CC)']},
-      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)']},
+      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Consumo de Fitas']},
       {label:'Movimentações', children:['Entradas','Saídas','Transferências']},
       {label:'Saldos', children:['Posição Atual','Kardex']},
       {label:'Inventário', children:['Contagem','Ajustes']} ]},
@@ -4796,6 +4908,7 @@
     if(mod.id==='pcp' && name==='Solicitação Armazém (SA)') return renderSA();
     if(mod.id==='pcp' && name==='Solicitações de fita') return renderSolFitas();
     if(mod.id==='pcp' && name==='Histórico de simulações de fita') return renderHistFitas();
+    if((mod.id==='pcp'||mod.id==='est') && name==='Consumo de Fitas') return renderConsumoFitas();
     if(mod.id==='pcp' && name==='Simulação de estoque de fita') return renderFita();
     if(mod.id==='pcp' && name==='Solicitação de Compras (SC)') return renderSC();
     if(mod.id==='pcp' && name==='Simulação de Estoque') return renderSimEst();
@@ -7617,7 +7730,9 @@
       else if(TELA==='lead') renderLead();
       else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar();
       else if(TELA==='histfitas') atualizarHistFitas();
-      else if(TELA==='histfita-det'&&histFitaId) verHistFita(histFitaId); });
+      else if(TELA==='histfita-det'&&histFitaId) verHistFita(histFitaId);
+      else if(TELA==='consfita') atualizarConsumoFitas();
+      else if(TELA==='consfita-det'&&consFitaOp) verConsumoFita(consFitaOp); });
     db.ref('cartoes').on('value',s=>{ CARTOES=Object.values(s.val()||{}).sort((a,b)=>(b.numero||0)-(a.numero||0));
       if(TELA==='danos') renderDanos(); else if(TELA==='danos-proj') renderDanosProjeto();
       else if(TELA==='danos-dash') renderDanosDash(); else if(TELA==='ct-emit') renderCartaoEmissao(); });
@@ -9400,14 +9515,16 @@
   }
   // lista embaixo da descrição da fita: um cartão por largura, com cliente · ambiente · projeto · metros planejados
   function opzOrigemFita(it){
-    const ps=opzProjsFita(it); if(!ps.length) return '';
+    const ps=opzProjsFita(it);
+    const sobra=`<div class="o-s">Sobra medida:<span class="ln"></span>m</div>`;
+    if(!ps.length) return `<div class="opz-orig"><div class="o-g"><div class="o-r"><span class="o-ck"></span><div class="o-n"><b>Cortado</b></div><span></span></div>${sobra}</div></div>`;
     const mat=materialDe(/fita de borda/i.test(it.descricao||'')?it.descricao:'Fita de borda '+(it.descricao||''));
     const porW=new Map(); ps.forEach(p=>{ if(!porW.has(p.w)) porW.set(p.w,[]); porW.get(p.w).push(p); });
     return `<div class="opz-orig">${[...porW.entries()].sort((a,b)=>b[0]-a[0]).map(([w,l])=>{
       let v=null; try{ v=w?visualFita(mat,w):null; }catch(e){}
       const tot=l.reduce((t,p)=>t+p.m,0);
       return `<div class="o-g"><div class="o-h">${w?`<i style="${v?v.estilo:'background:#c9c7bd'}"></i>${fmtNum(+w.toFixed(2))} mm`:'Fita'}<span class="o-t">${fmtNum(+tot.toFixed(2))} m</span></div>`
-        +l.map(p=>`<div class="o-r"><div class="o-n"><b>${escHtml(p.cli||'—')}</b><span class="a">${escHtml(p.amb||'—')}</span>${p.num?`<span class="p">proj. ${escHtml(p.num)}</span>`:''}</div><span class="o-m">${fmtNum(+p.m.toFixed(2))} m</span></div>`).join('')+`</div>`; }).join('')}</div>`;
+        +l.map(p=>`<div class="o-r"><span class="o-ck"></span><div class="o-n"><b>${escHtml(p.cli||'—')}</b><span class="a">${escHtml(p.amb||'—')}</span>${p.num?`<span class="p">proj. ${escHtml(p.num)}</span>`:''}</div><span class="o-m">${fmtNum(+p.m.toFixed(2))} m</span></div>`).join('')+sobra+`</div>`; }).join('')}</div>`;
   }
   // linha extra da tabela: aparece logo abaixo da fita que precisa ser aberta
   function opzPlanoLinha(it,cols){
@@ -13598,6 +13715,108 @@
     return 'OP '+op.numero+' atualizada';
   }
 
+  /* ===== Consumo de Fitas (PCP e Estoque): acompanhamento do corte de fita por lote =====
+     Lê o que o apontamento do Laminado grava em ops/{id}/laminadoFitas (cortes marcados + sobra medida). */
+  let buscaConsFita='', fltConsFita='todos', consFitaOp=null;
+  function lamNum(v){ let t=String(v==null?'':v).trim(); if(!t) return 0; if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.'); const n=parseFloat(t); return isFinite(n)?n:0; }
+  function consResumo(o){
+    const G=lamGrupos(o), ck=(o.laminadoFitas&&o.laminadoFitas.ck)||{}, sob=(o.laminadoFitas&&o.laminadoFitas.sobra)||{};
+    let t=0,d=0,mT=0,mD=0,sobra=0,nSobra=0; const clis=new Set(); let amb=0; const seen=new Set();
+    G.forEach(g=>{ const sv=lamNum(sob[g.sobraKey]); if(sv>0){ sobra+=sv; } if(String(sob[g.sobraKey]||'').trim()) nSobra++;
+      g.linhas.forEach(l=>{ t++; mT+=l.m; if(ck[l.key]){ d++; mD+=l.m; } if(l.cli) clis.add(l.cli); const k=l.cli+'|'+l.amb; if(!seen.has(k)&&(l.cli||l.amb)){ seen.add(k); amb++; } }); });
+    const pct=t?Math.round(d/t*100):0;
+    const k=!t?'sem':(d===t?'ok':(d>0?'and':'nao'));
+    return {G,t,d,pct,mT,mD,sobra,nSobra,clis:[...clis],amb,fitas:fbArr(o.necessidadeFita&&o.necessidadeFita.itens).length,k};
+  }
+  const CONS_K={sem:{l:'Sem fita na OP',c:'#8d8d95'},nao:{l:'Não iniciado',c:'#c0392b'},and:{l:'Em andamento',c:'#d4930d'},ok:{l:'Concluído',c:'#2f8f46'}};
+  function consOps(){ return OPS.filter(o=>o.atividade==='Laminado'&&String(o.lote||'').trim()).map(o=>({o,r:consResumo(o)})); }
+  function consRing(pct,k,lg){
+    const R=lg?44:29, C=2*Math.PI*R, sz=lg?104:68, c=sz/2;
+    return `<div class="cons-ring ${lg?'lg':''} ${pct>=100?'ok':''} ${pct<=0?'zero':''}"><svg viewBox="0 0 ${sz} ${sz}"><circle class="t" cx="${c}" cy="${c}" r="${R}"/><circle class="p" cx="${c}" cy="${c}" r="${R}" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${k==='sem'?'—':pct+'%'}</b></div>`;
+  }
+  function consFiltrar(){
+    const t=(buscaConsFita||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return consOps().filter(({o,r})=>{
+      if(fltConsFita!=='todos'&&r.k!==fltConsFita) return false;
+      if(!t.length) return true;
+      const txt=['lote '+o.lote,o.lote,o.numero,...r.G.flatMap(g=>[g.it.descricao,g.it.codigo,...g.linhas.map(l=>[l.cli,l.amb,l.num].join(' '))])].filter(Boolean).join(' ').toLowerCase();
+      return t.every(y=>txt.includes(y));
+    }).sort((a,b)=>{ const ord={and:0,nao:1,ok:2,sem:3}; return (ord[a.r.k]-ord[b.r.k])||(parseFloat(b.o.lote)-parseFloat(a.o.lote))||String(b.o.lote).localeCompare(String(a.o.lote)); });
+  }
+  function consCardHtml({o,r}){
+    const K=CONS_K[r.k], st=ST_OP[stOp(o)];
+    const cli=r.clis.length?escHtml(r.clis.slice(0,2).join(', '))+(r.clis.length>2?` <span>+${r.clis.length-2}</span>`:'')+(r.amb?` <span>· ${r.amb} ambiente${r.amb>1?'s':''}</span>`:''):'<span>—</span>';
+    return `<button type="button" class="cons-card" onclick="verConsumoFita('${o.id}')">
+      <div class="cons-top"><div class="cons-lote"><small>Lote</small><b>${escHtml(o.lote)}</b></div>
+        <span class="cons-pill" style="background:${K.c}1a;color:${K.c}"><i></i>${K.l}</span></div>
+      <div class="cons-cli">${cli}</div>
+      ${r.t?`<div class="cons-mid">${consRing(r.pct,r.k)}
+        <div class="cons-st"><span><b>${r.d}</b> de <b>${r.t}</b> cortes</span><span><b>${fmtNum(+r.mD.toFixed(1))}</b> de ${fmtNum(+r.mT.toFixed(1))} m</span>
+          <span>Sobra anotada: <b>${r.nSobra?fmtNum(+r.sobra.toFixed(2))+' m':'—'}</b></span></div></div>`
+      :`<div class="cons-cli"><span>Esta OP de Laminado ainda não tem fita gravada.</span></div>`}
+      <div class="cons-foot"><span>OP ${escHtml(o.numero)} · ${escHtml(st.label)}</span><span class="ver">Ver detalhes →</span></div></button>`;
+  }
+  function consGridHtml(){
+    const l=consFiltrar();
+    return l.length?l.map(consCardHtml).join(''):`<div class="empty" style="grid-column:1/-1"><h3>Nenhum lote encontrado</h3><p>Ajuste a busca ou o filtro.</p></div>`;
+  }
+  function renderConsumoFitas(){
+    TELA='consfita'; consFitaOp=null;
+    const todos=consOps(), n=k=>todos.filter(x=>x.r.k===k).length;
+    const segs=[['todos','Todos',todos.length],['and','Em andamento',n('and')],['nao','Não iniciados',n('nao')],['ok','Concluídos',n('ok')],['sem','Sem fita',n('sem')]];
+    view.innerHTML=`<div class="page">
+      <div class="page-head"><div><h1 class="page-title">Consumo de Fitas</h1>
+        <p class="page-sub">Acompanhamento do corte de fita de borda por lote, vindo do apontamento do Laminado</p></div></div>
+      ${todos.length?`<div class="cons-kpis">
+        <div class="cons-kpi"><span>Lotes</span><b>${todos.length}</b></div>
+        <div class="cons-kpi v"><span>Em andamento</span><b>${n('and')}</b></div>
+        <div class="cons-kpi"><span>Não iniciados</span><b>${n('nao')}</b></div>
+        <div class="cons-kpi g"><span>Concluídos</span><b>${n('ok')}</b></div></div>
+      <div class="cons-bar"><input class="search" id="buscaConsIn" value="${escHtml(buscaConsFita).replace(/"/g,'&quot;')}" placeholder="Buscar por lote, OP, cliente, ambiente, nº do projeto ou fita..." oninput="buscaConsFita=this.value; atualizarConsumoFitas()">
+        <div class="cons-seg" id="consSeg">${segs.map(([k,l,c])=>`<button type="button" class="${fltConsFita===k?'on':''}" onclick="fltConsFita='${k}'; renderConsumoFitas()">${l}<small>${c}</small></button>`).join('')}</div></div>
+      <div class="cons-grid" id="consGrid">${consGridHtml()}</div>`
+      :`<div class="empty"><div class="e-ic"><svg viewBox="0 0 24 24">${I.pcp}</svg></div><h3>Nenhum lote com OP de Laminado</h3><p>Quando houver OP de Laminado com lote, ela aparece aqui.</p></div>`}
+    </div>`;
+  }
+  function atualizarConsumoFitas(){
+    const g=document.getElementById('consGrid'); if(!g){ renderConsumoFitas(); return; }
+    g.innerHTML=consGridHtml();
+  }
+  function verConsumoFita(id){
+    const o=OPS.find(x=>x.id===id); if(!o){ renderConsumoFitas(); return; }
+    TELA='consfita-det'; consFitaOp=id;
+    const r=consResumo(o), K=CONS_K[r.k], st=ST_OP[stOp(o)];
+    const ck=(o.laminadoFitas&&o.laminadoFitas.ck)||{}, sob=(o.laminadoFitas&&o.laminadoFitas.sobra)||{};
+    const check='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const pctM=r.mT?Math.round(r.mD/r.mT*100):0;
+    view.innerHTML=`<div class="page">
+      <div class="page-head"><div><h1 class="page-title">Lote ${escHtml(o.lote)}</h1>
+        <p class="page-sub">OP ${escHtml(o.numero)} · ${escHtml(st.label)}${r.clis.length?' · '+escHtml(r.clis.join(', ')):''}</p></div>
+        <div style="display:flex;gap:10px;align-items:center"><span class="cons-pill" style="background:${K.c}1a;color:${K.c}"><i></i>${K.l}</span>
+          <button class="btn btn-ghost" onclick="renderConsumoFitas()">← Voltar</button></div></div>
+      ${r.t?`<div class="cons-res">${consRing(r.pct,r.k,true)}
+        <div class="cons-tiles">
+          <div class="cons-tile"><span>Cortes concluídos</span><b>${r.d} de ${r.t}</b></div>
+          <div class="cons-tile"><span>Metros cortados</span><b>${fmtNum(+r.mD.toFixed(1))} m</b><small>de ${fmtNum(+r.mT.toFixed(1))} m · ${pctM}%</small></div>
+          <div class="cons-tile"><span>Sobra anotada</span><b>${r.nSobra?fmtNum(+r.sobra.toFixed(2))+' m':'—'}</b><small>${r.nSobra} de ${r.G.length} fita(s)</small></div>
+          <div class="cons-tile"><span>Fitas do lote</span><b>${r.fitas}</b><small>${r.G.length} medida(s)</small></div></div></div>
+      ${r.G.map(g=>{
+        const mat=materialDe(/fita de borda/i.test(g.it.descricao||'')?g.it.descricao:'Fita de borda '+(g.it.descricao||''));
+        let v=null; try{ v=g.w?visualFita(mat,g.w):null; }catch(e){}
+        const feitos=g.linhas.filter(l=>ck[l.key]).length, tot=g.linhas.reduce((t,l)=>t+l.m,0), sv=String(sob[g.sobraKey]||'').trim();
+        return `<div class="cons-fg"><div class="cons-fh"><i style="${v?v.estilo:'background:#c9c7bd'}"></i>
+            <div class="n"><b>${escHtml(g.it.descricao||'—')}</b><span>${g.w?fmtNum(+g.w.toFixed(2))+' mm · ':''}${escHtml(g.it.codigo||'')}</span></div>
+            <div class="q"><b>${feitos} de ${g.linhas.length}</b>${fmtNum(+tot.toFixed(2))} m</div></div>
+          ${g.linhas.map(l=>{ const c=ck[l.key];
+            return `<div class="cons-r ${c?'on':'pend'}"><span class="ck">${check}</span>
+              <div><div class="who">${l.geral?'<b>Corte geral</b>':`<b>${escHtml(l.cli||'—')}</b><span class="a">${escHtml(l.amb||'—')}</span>${l.num?`<span class="p">proj. ${escHtml(l.num)}</span>`:''}`}</div>
+                <span class="quando">${c?`Concluído${c.por?' por '+escHtml(String(c.por).split('@')[0]):''} · ${fmtDataHora(c.em)}`:'Pendente'}</span></div>
+              <span class="m">${fmtNum(+l.m.toFixed(2))} m</span></div>`; }).join('')}
+          <div class="cons-sb">Sobra medida: ${sv?`<b>${escHtml(sv)} m</b>`:'<em>não informada</em>'}</div></div>`; }).join('')}`
+      :`<div class="empty"><h3>Sem fita gravada nesta OP</h3><p>Grave a necessidade de fita na OP de Laminado pelo Histórico de simulações de fita.</p></div>`}
+    </div>`;
+  }
+
   /* ===== Histórico de simulações de fita ===== */
   const fbArr=v=>Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);
   function filtrarHistFitas(){
@@ -17053,6 +17272,7 @@
                 ${opClienteAmbiente(o)?`<div class="ac-cli">${escHtml(opClienteAmbiente(o))}</div>`:''}
                 <div class="ac-f ac-fn">${bolinhasFuncs(o)}<span>${escHtml(ativosResumo(o))} · desde ${fmtHora(o.inicio&&o.inicio.em)}</span></div>
                 <div class="ac-tm">${fmtMin(tempoLiquido(o,new Date().toISOString()))} ${htmlLeadMini(o)}</div>
+                ${lamBarraCard(o)}
               </button>`;
             }).join('')}
           </div></div>`;
@@ -17358,6 +17578,76 @@
     if(acao==='fim'){ abrirApont(o.id); setTimeout(()=>finalizarOP(o.id),120); return; }
     abrirApont(o.id);
   }
+  /* ===== Laminado: marcar fita cortada + anotar sobra =====
+     ops/{id}/laminadoFitas = { ck:{ <chave>:{em,por} }, sobra:{ <chave>:'12,5' } }
+     Cada linha (cliente · ambiente de uma fita) vale o mesmo no % de conclusão. A OP só encerra com todas marcadas. */
+  let LAM_ERRO={};   // opId -> true depois de tentar encerrar com fita sem marcar (pinta as linhas pendentes de vermelho)
+  function lamHash(t){ let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return 'k'+(h>>>0).toString(36); }
+  function lamGrupos(o){
+    const out=[];
+    fbArr(o&&o.necessidadeFita&&o.necessidadeFita.itens).forEach(it=>{
+      const cod=String(it.codigo||it.descricao||''), ps=opzProjsFita(it), porW=new Map();
+      ps.forEach(p=>{ if(!porW.has(p.w)) porW.set(p.w,[]); porW.get(p.w).push(p); });
+      if(!porW.size) porW.set(0,[{w:0,cli:'',amb:'',num:'',m:+it.necessario||0,geral:true}]);
+      [...porW.entries()].sort((a,b)=>b[0]-a[0]).forEach(([w,l])=>out.push({it,w,sobraKey:lamHash('s|'+cod+'|'+w),
+        linhas:l.map(p=>({...p,key:lamHash('c|'+cod+'|'+w+'|'+p.cli+'|'+p.amb+'|'+p.num)}))}));
+    });
+    return out;
+  }
+  function lamProgresso(o){
+    const ck=(o&&o.laminadoFitas&&o.laminadoFitas.ck)||{}; let t=0,d=0;
+    lamGrupos(o).forEach(g=>g.linhas.forEach(l=>{ t++; if(ck[l.key]) d++; }));
+    return {t,d,pct:t?Math.round(d/t*100):0};
+  }
+  function lamTog(opId,key){
+    const o=OPS.find(x=>x.id===opId); if(!o) return;
+    const st=stOp(o); if(st!=='parcial'&&st!=='pausada') return;
+    const ja=!!(o.laminadoFitas&&o.laminadoFitas.ck&&o.laminadoFitas.ck[key]);
+    const ref=db.ref('ops/'+opId+'/laminadoFitas/ck/'+key);
+    (ja?ref.remove():ref.set({em:new Date().toISOString(),por:usuarioAtual()})).catch(e=>toast('Erro: '+e.message));
+  }
+  function lamSobra(opId,key,v){
+    const o=OPS.find(x=>x.id===opId); if(!o) return;
+    const st=stOp(o); if(st!=='parcial'&&st!=='pausada') return;
+    const val=String(v||'').replace(/[^0-9.,]/g,'').slice(0,10);
+    const ref=db.ref('ops/'+opId+'/laminadoFitas/sobra/'+key);
+    (val?ref.set(val):ref.remove()).catch(e=>toast('Erro: '+e.message));
+  }
+  function htmlLaminadoFitas(o){
+    const G=lamGrupos(o); if(!G.length) return '';
+    const st=stOp(o), ativo=(st==='parcial'||st==='pausada'), P=lamProgresso(o);
+    const ck=(o.laminadoFitas&&o.laminadoFitas.ck)||{}, sob=(o.laminadoFitas&&o.laminadoFitas.sobra)||{};
+    const falta=P.t-P.d, erro=!!LAM_ERRO[o.id]&&falta>0;
+    const sub=st==='encerrada'?'Conferência do corte':(ativo?'Toque em cada corte concluído':'Inicie a OP para marcar os cortes');
+    const check='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    return `<div class="lam-box ${P.t&&P.d===P.t?'ok':''}">
+      <div class="lam-h"><div><b>Fitas de borda</b><span>${sub}</span></div>
+        <div class="lam-pct"><b>${P.pct}%</b><small>${P.d} de ${P.t} cortes</small></div></div>
+      <div class="lam-bar"><i style="width:${P.pct}%"></i></div>
+      ${erro?`<div class="lam-aviso">Faltam ${falta} corte${falta>1?'s':''} para marcar. Marque todas as fitas antes de encerrar a OP.</div>`:''}
+      ${G.map(g=>{
+        const mat=materialDe(/fita de borda/i.test(g.it.descricao||'')?g.it.descricao:'Fita de borda '+(g.it.descricao||''));
+        let v=null; try{ v=g.w?visualFita(mat,g.w):null; }catch(e){}
+        const tot=g.linhas.reduce((t,l)=>t+l.m,0);
+        return `<div class="lam-g"><div class="lam-gh"><i style="${v?v.estilo:'background:#c9c7bd'}"></i>
+            <div class="gn"><b>${escHtml(g.it.descricao||'—')}</b><span>${g.w?fmtNum(+g.w.toFixed(2))+' mm · ':''}${escHtml(g.it.codigo||'')}</span></div>
+            <span class="gt">${fmtNum(+tot.toFixed(2))} m</span></div>
+          ${g.linhas.map(l=>{ const feito=!!ck[l.key], err=erro&&!feito;
+            return `<button type="button" class="lam-r ${feito?'on':''} ${err?'err':''}" data-lam="${l.key}" ${ativo?`onclick="lamTog('${o.id}','${l.key}')"`:'disabled'}>
+              <span class="lam-ck">${check}</span>
+              <span class="ln">${l.geral?'<b>Cortar</b>':`<b>${escHtml(l.cli||'—')}</b><span class="a">${escHtml(l.amb||'—')}</span>${l.num?`<span class="p">proj. ${escHtml(l.num)}</span>`:''}`}</span>
+              <span class="lm">${fmtNum(+l.m.toFixed(2))} m</span></button>`; }).join('')}
+          <div class="lam-s"><label for="s_${g.sobraKey}">Sobra medida</label>
+            <input id="s_${g.sobraKey}" inputmode="decimal" placeholder="0,00" value="${escHtml(sob[g.sobraKey]||'')}" ${ativo?`onchange="lamSobra('${o.id}','${g.sobraKey}',this.value)"`:'disabled'}> m</div></div>`; }).join('')}
+    </div>`;
+  }
+  // barra de conclusão no card do Kanban do apontamento
+  function lamBarraCard(o){
+    if(o.atividade!=='Laminado') return '';
+    const P=lamProgresso(o); if(!P.t) return '';
+    return `<div class="lam-mini ${P.d===P.t?'ok':''}"><div class="lm-t"><span>Fitas cortadas</span><b>${P.pct}%</b></div>
+      <div class="lm-b"><i style="width:${P.pct}%"></i></div><small>${P.d} de ${P.t} cortes</small></div>`;
+  }
   function abrirApont(id){
     const o=OPS.find(x=>x.id===id); if(!o) return;
     if(apontOP!==id) apFuncs=[];        // trocou de OP: limpa a seleção anterior
@@ -17411,6 +17701,7 @@
 
         ${htmlLead(o)}
         ${htmlExtra(o)}
+        ${o.atividade==='Laminado'?htmlLaminadoFitas(o):''}
 
         ${st==='nao'?`
           <div class="ap-sec"><label class="ap-l">Quem vai executar?</label>
@@ -17551,6 +17842,18 @@
     if(stOp(o)==='encerrada'){ toast('Esta OP já está encerrada'); return; }
     // "Liberado do PCP": exige checklist completo (+ projetista, responsável e nº de peças)
     // antes de encerrar. O checklist grava tudo em `checklistLiberacao` e o nº de peças em `pecasProjeto`.
+    // Laminado: só encerra com todos os cortes de fita marcados; as linhas pendentes ficam vermelhas
+    if(o.atividade==='Laminado'){
+      const P=lamProgresso(o);
+      if(P.t&&P.d<P.t){
+        LAM_ERRO[id]=true;
+        if(TELA==='apont-op'&&apontOP===id) abrirApont(id);
+        toast('Marque todos os cortes de fita antes de encerrar — faltam '+(P.t-P.d));
+        setTimeout(()=>{ const e=document.querySelector('.lam-r.err'); if(e) e.scrollIntoView({block:'center',behavior:'smooth'}); },80);
+        return;
+      }
+      delete LAM_ERRO[id];
+    }
     if(o.atividade==='Liberado do PCP'){ abrirChecklist(id); return; }
     _finalizarOPExec(id);
   }
@@ -19737,6 +20040,7 @@ const HM_ICONS={
  'Solicitação de Acessórios (ACE)':'<path class=a d="M12 3l7 4v8l-7 4-7-4V7z"/><circle class=c cx=12 cy=11 r=2.8 />',
  'Solicitações de fita':'<circle class=a cx=11 cy=11 r=7.5 /><circle class=c cx=11 cy=11 r=2.5 /><path class=b d="M17 17l4 3h-6"/>',
  'Histórico de simulações de fita':'<circle class=a cx=10 cy=10 r=6.5 /><circle class=c cx=10 cy=10 r=2 /><circle class=b cx=17.5 cy=17.5 r=4.5 /><path class=a d="M17.5 15.2v2.4l1.5 1"/>',
+ 'Consumo de Fitas':'<circle class=a cx=11 cy=10 r=7 /><circle class=c cx=11 cy=10 r=2.4 /><path class=b d="M4 21h9M16.5 18.5l2 2 3.5-4"/>',
  'Simulação de Estoque':'<path class=a stroke-dasharray="3 2.5" d="M12 3l8 4v10l-8 4-8-4V7z"/><path class=b d="M4 7l8 4 8-4M12 11v10"/>',
  'Painel de Controle':'<rect class=a x=3 y=3 width=8 height=10 rx=1.5 /><rect class=b x=13 y=3 width=8 height=6 rx=1.5 /><rect class=b x=13 y=11 width=8 height=10 rx=1.5 /><rect class=c x=3 y=15 width=8 height=6 rx=1.5 />',
  'Emissão de OP':HM_DOC+'<path class=c d="M12.5 11v6M9.5 14h6"/>',
