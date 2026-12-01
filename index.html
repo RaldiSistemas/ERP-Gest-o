@@ -2211,6 +2211,20 @@
   .opz-amo small{ font:600 8px/1 ui-monospace,Consolas,monospace; color:#444; letter-spacing:.2px; }
   .opz-amo small.nil{ color:#888; font-family:inherit; font-weight:500; }
   .opz-tbl td.opz-abrir{ font-size:9px; line-height:1.3; }
+  /* quem leva cada fita: um cartão por largura, com cliente · ambiente · projeto · metros */
+  .opz-orig{ margin-top:7px; display:flex; flex-direction:column; gap:5px; }
+  .opz-orig .o-g{ border:1px solid #e0ded5; border-radius:7px; background:#fff; overflow:hidden; break-inside:avoid; page-break-inside:avoid; }
+  .opz-orig .o-h{ display:flex; align-items:center; gap:7px; padding:3px 8px; background:#f4f2ec; border-bottom:1px solid #e0ded5; font-size:9px; font-weight:700; color:#2c2c33; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .opz-orig .o-h i{ display:inline-block; width:20px; height:9px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.3); }
+  .opz-orig .o-h .o-t{ margin-left:auto; color:#9E1B1B; font-variant-numeric:tabular-nums; }
+  .opz-orig .o-r{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:3px 8px; font-size:9.5px; line-height:1.3; }
+  .opz-orig .o-r + .o-r{ border-top:1px solid #efede6; }
+  .opz-orig .o-n{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; min-width:0; }
+  .opz-orig .o-n b{ color:#1f1f25; font-weight:700; }
+  .opz-orig .o-n .a{ color:#55555e; }
+  .opz-orig .o-n .p{ font-size:8px; font-weight:600; color:#77777f; background:#f1efe9; border-radius:8px; padding:0 6px; }
+  .opz-orig .o-m{ font-weight:700; color:#2c2c33; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .opz-plano-c span.q{ font-weight:600; }
   /* plano de corte desenhado abaixo de cada fita que precisa ser aberta */
   .opz-tfita tr.has-plano td{ border-bottom:0; }
   .opz-plano td{ padding:0 7px 8px; border-bottom:1px solid #dcdcd4; }
@@ -9371,6 +9385,30 @@
     g=g.replace('@@PATS@@',Object.keys(pats).map(u=>`<pattern id="${pats[u]}" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1" viewBox="0 0 1 1" preserveAspectRatio="none"><image href="${u}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" transform="rotate(90 .5 .5)"/></pattern>`).join(''));
     return `<svg viewBox="0 0 ${W} ${H}" class="opz-plano-svg" role="img" aria-label="Plano de corte do rolo de ${fmtNum(r.largura)}mm">${g}</svg>`;
   }
+  // Quem leva cada fita: a simulação já grava em it.projetos (cliente, ambiente, nº do projeto, metros por largura).
+  // Aqui só lemos isso e juntamos linhas repetidas (mesma largura + cliente + ambiente + projeto).
+  function opzProjsFita(it){
+    const m=new Map();
+    fbArr(it&&it.projetos).forEach(p=>{
+      const w=+p.largura||0, cli=String(p.clienteNome||'').trim(), amb=String(p.ambiente||'').trim(), num=String(p.numeroProjeto||'').trim();
+      if(!cli&&!amb&&!num) return;
+      const k=w+'|'+cli+'|'+amb+'|'+num;
+      if(!m.has(k)) m.set(k,{w,cli,amb,num,m:0});
+      m.get(k).m+=(+p.metros||0);
+    });
+    return [...m.values()];
+  }
+  // lista embaixo da descrição da fita: um cartão por largura, com cliente · ambiente · projeto · metros planejados
+  function opzOrigemFita(it){
+    const ps=opzProjsFita(it); if(!ps.length) return '';
+    const mat=materialDe(/fita de borda/i.test(it.descricao||'')?it.descricao:'Fita de borda '+(it.descricao||''));
+    const porW=new Map(); ps.forEach(p=>{ if(!porW.has(p.w)) porW.set(p.w,[]); porW.get(p.w).push(p); });
+    return `<div class="opz-orig">${[...porW.entries()].sort((a,b)=>b[0]-a[0]).map(([w,l])=>{
+      let v=null; try{ v=w?visualFita(mat,w):null; }catch(e){}
+      const tot=l.reduce((t,p)=>t+p.m,0);
+      return `<div class="o-g"><div class="o-h">${w?`<i style="${v?v.estilo:'background:#c9c7bd'}"></i>${fmtNum(+w.toFixed(2))} mm`:'Fita'}<span class="o-t">${fmtNum(+tot.toFixed(2))} m</span></div>`
+        +l.map(p=>`<div class="o-r"><div class="o-n"><b>${escHtml(p.cli||'—')}</b><span class="a">${escHtml(p.amb||'—')}</span>${p.num?`<span class="p">proj. ${escHtml(p.num)}</span>`:''}</div><span class="o-m">${fmtNum(+p.m.toFixed(2))} m</span></div>`).join('')+`</div>`; }).join('')}</div>`;
+  }
   // linha extra da tabela: aparece logo abaixo da fita que precisa ser aberta
   function opzPlanoLinha(it,cols){
     const ab=fbArr(it.abrir); if(!ab.length) return '';
@@ -9380,10 +9418,20 @@
       const chip=(w,m,estilo)=>`<i style="${estilo}"></i>${fmtNum(+(+w).toFixed(2))} mm × ${fmtNum(+(+m).toFixed(2))} m`;
       // com ambiente gravado: uma etiqueta por peça (medida + ambiente), para o operador do corte identificar cada uma
       const comAmb=fbArr(a.cortes).some(c=>fbArr(c.pecas).some(x=>x&&x.amb));
+      const projs=opzProjsFita(it), doW=w=>projs.filter(p=>Math.abs(p.w-(+w))<0.01);
+      const quem=(...t)=>{ const s=t.filter(Boolean).join(' · '); return s?` · ${escHtml(s)}`:''; };
+      // cliente do ambiente de uma peça (a peça só guarda o ambiente): se o mesmo ambiente existe em mais de um cliente, mostra todos
+      const cliDe=(w,amb)=>[...new Set(doW(w).filter(p=>p.cli&&p.amb===String(amb||'').trim()).map(p=>p.cli))].join(' / ');
+      const temProj=fbArr(a.cortes).some(c=>doW(c.w).length);
       const pecas=comAmb
         ? fbArr(a.cortes).slice().sort((p,q)=>q.w-p.w).map(c=>{ const v=visualFita(mat,+c.w), est=v?v.estilo:'background:#c9c7bd';
             const ps=fbArr(c.pecas).length?fbArr(c.pecas):[{m:c.m,amb:''}];
-            return ps.map(x=>`<span>${chip(c.w,x.m,est)}${x.amb?` · ${escHtml(x.amb)}`:''}</span>`).join(''); }).join('')
+            return ps.map(x=>`<span>${chip(c.w,x.m,est)}${quem(cliDe(c.w,x.amb),x.amb)}</span>`).join(''); }).join('')
+        : temProj
+        // plano sem ambiente por peça (gravado antes): usa cliente/ambiente/metros planejados de cada largura
+        ? fbArr(a.cortes).slice().sort((p,q)=>q.w-p.w).map(c=>{ const v=visualFita(mat,+c.w), est=v?v.estilo:'background:#c9c7bd', l=doW(c.w);
+            return l.length?l.map(p=>`<span>${chip(c.w,p.m,est)}${quem(p.cli,p.amb)}</span>`).join('')
+                           :`<span>${chip(c.w,c.m,est)}</span>`; }).join('')
         : (r.pecas||[]).slice().sort((p,q)=>q.w-p.w||p.x-q.x).map(pc=>{ const v=visualFita(mat,pc.w);
             return `<span>${chip(pc.w,pc.m,v?v.estilo:'background:#c9c7bd')}</span>`; }).join('');
       const sobras=(r.sobras||[]).filter(sb=>sb.w>=10&&sb.m>=0.5).sort((p,q)=>q.w-p.w).map(sb=>`<span class="sb">${chip(sb.w,sb.m,'')} <small>${it.regraRolo?'sobra prevista':'sobra'}</small></span>`).join('');
@@ -18906,7 +18954,7 @@ function chkMontHtml(c){
           return `<table class="opz-tbl opz-tfita"><thead><tr><th style="width:96px">Código</th><th style="width:74px">Cor</th><th>Item</th><th style="width:40px">Un.</th>
           <th style="width:76px">Necessário</th>${temAbrir?'<th style="width:36%">Orientação para abrir a fita</th>':''}</tr></thead>
           <tbody>${nf.itens.map(it=>`<tr${fbArr(it.abrir).length?' class="has-plano"':''}>
-            <td class="mono">${escHtml(it.codigo)||'—'}</td><td class="ctr opz-cor">${opzAmostraFita(it)}</td><td>${escHtml(it.descricao)||'—'}</td><td class="ctr">${escHtml(it.unidade)}</td>
+            <td class="mono">${escHtml(it.codigo)||'—'}</td><td class="ctr opz-cor">${opzAmostraFita(it)}</td><td>${escHtml(it.descricao)||'—'}${opzOrigemFita(it)}</td><td class="ctr">${escHtml(it.unidade)}</td>
             <td class="ctr">${it.regraRolo?`${fmtNum(+(+it.necReal||0).toFixed(2))}<div style="font-size:9.5px;font-weight:500;line-height:1.25">aplicada ${fmtNum(+(+it.comprar||0).toFixed(2))}${(+it.sobraPrevista>0.004)?`<br>sobra prevista ${fmtNum(+(+it.sobraPrevista).toFixed(2))}`:''}</div>`:fmtNum(it.necessario||0)}</td>
             ${temAbrir?`<td class="opz-abrir">${fbArr(it.abrir).map(a=>`<b>${escHtml(sfTextoAbrir(a))}</b>`).join('<br>')}</td>`:''}
           </tr>${opzPlanoLinha(it,temAbrir?6:5)}`).join('')}</tbody></table>`; })()}
