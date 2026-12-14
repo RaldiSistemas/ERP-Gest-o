@@ -645,6 +645,14 @@
   .ap-user-t b{ font-size:13.5px; font-weight:600; color:var(--texto); }
   .ap-user-t span{ font-size:11.5px; color:var(--muted); }
   .ap-head-dir{ display:flex; align-items:center; gap:16px; }
+  .apa-btn{ display:flex; align-items:center; gap:10px; background:none; border:0; padding:4px; font:inherit; font-size:13.5px; color:inherit; cursor:pointer; }
+  .apa-btn i{ position:relative; width:42px; height:22px; border-radius:22px; background:#b9b7ae; transition:background .2s; }
+  .apa-btn i::after{ content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .2s; }
+  .apa-btn[aria-checked="true"] i{ background:var(--vermelho); }
+  .apa-btn[aria-checked="true"] i::after{ transform:translateX(20px); }
+  .apa-tab{ max-height:55vh; overflow:auto; }
+  .apa-tab table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .apa-tab th,.apa-tab td{ text-align:left; padding:6px 8px; border-bottom:1px solid #e3e1d8; }
   .func-b .av-sm{ border-color:rgba(255,255,255,.85); }
   @media(max-width:560px){ .ap-user-t{ display:none; } }
   @media print{ .ap-user{ display:none !important; } }
@@ -4634,7 +4642,7 @@
   const MODULES = [
     {id:'orc', label:'Orçamentos', icon:I.orc, tree:[ {label:'Lista de Orçamentos'}, {label:'Kanban de Orçamentos'}, {label:'Agenda'}, {label:'Cronograma de Medição'}, {label:'Dados do projeto'}, {label:'Pasta de produção'}, {label:'Mapa'} ]},
     {id:'pcp', label:'PCP', icon:I.pcp, tree:[
-      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Solicitações de fita','Histórico de simulações de fita','Simulação de Estoque']},
+      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Solicitações de fita','Solicitações de lâmina','Histórico de simulações de fita','Simulação de Estoque']},
       {label:'Ordens de Produção', children:['Painel de Controle','Emissão de OP','Apontamento','Acompanhamento da Produção','Pendências de Pintura','Rendimento','Equipe Produtiva']},
       {label:'Pasta de produção', children:['Designações de Projetos','Orientações do projeto','Visualizador 3D (Dinabox)']},
       {label:'Liberação de lote', children:['Projetos liberados','Lotes agrupados']},
@@ -4642,7 +4650,7 @@
       {label:'Módulos de montagem', children:['Cadastro de módulos']},
       {label:'Programação', children:['Plano Mestre','MRP','Capacidade']},
       {label:'Consultas', children:['Ordens Abertas','Backlog']},
-      {label:'Memorial de cálculo', children:['Simulação de estoque de fita']},
+      {label:'Memorial de cálculo', children:['Simulação de estoque de fita','Solicitação de Lâmina Natural']},
       {label:'Danos e Extravios', children:['Controle de Danos e Extravios','Dashboard de cartões','Emissão de cartões']} ]},
     {id:'eng', label:'Engenharia', icon:I.eng, tree:[
       {label:'Estruturas', children:['Lista de Materiais (BOM)','Itens Fantasma','Onde é Usado']},
@@ -4781,8 +4789,10 @@
     if(mod.id==='est' && name==='Cadastro de centro de custo (CC)') return renderCC();
     if(mod.id==='pcp' && name==='Solicitação Armazém (SA)') return renderSA();
     if(mod.id==='pcp' && name==='Solicitações de fita') return renderSolFitas();
+    if(mod.id==='pcp' && name==='Solicitações de lâmina') return renderSolLams();
     if(mod.id==='pcp' && name==='Histórico de simulações de fita') return renderHistFitas();
     if(mod.id==='pcp' && name==='Simulação de estoque de fita') return renderFita();
+    if(mod.id==='pcp' && name==='Solicitação de Lâmina Natural') return renderLam();
     if(mod.id==='pcp' && name==='Solicitação de Compras (SC)') return renderSC();
     if(mod.id==='pcp' && name==='Simulação de Estoque') return renderSimEst();
     if(mod.id==='pcp' && name==='Painel de Controle') return renderPainel();
@@ -7554,6 +7564,12 @@
     db.ref('configFita/precos').on('value',s=>{ aplicarPrecosFita(s.val());
         if(TELA==='fita'&&typeof renderFita==='function'&&!document.getElementById('modalOv')) renderFita(); },
       e=>console.warn('configFita/precos:',e.message));
+    db.ref('configLamina').on('value',s=>{ const v=s.val()||{}; const c=parseFloat(v.corteMm), m=parseFloat(v.margemPct);
+        LAM_CFG={corteMm:isFinite(c)&&c>0?c:0,margemPct:isFinite(m)&&m>0?m:0};
+        const a=document.getElementById('lamCorteMm'), b=document.getElementById('lamMargem');
+        if(a&&document.activeElement!==a) a.value=LAM_CFG.corteMm||''; if(b&&document.activeElement!==b) b.value=LAM_CFG.margemPct||'';
+        if(TELA==='lamina'&&document.getElementById('lamRes')) lamLive(true); },
+      e=>console.warn('configLamina:',e.message));
     db.ref('atividades').on('value',s=>{ ATIVIDADES=Object.values(s.val()||{}); if(TELA==='acomp') renderAba(); });
     db.ref('producao').on('value',s=>{ PRODUCAO=s.val()||{}; if(TELA==='acomp') renderAba(); });
     db.ref('tarefas').on('value',s=>{ TAREFAS=Object.values(s.val()||{}); if(TELA==='acomp') renderAba(); });
@@ -7571,6 +7587,7 @@
     db.ref('coresFita').on('value',s=>{ CORES_FITA=s.val()||{}; _idxCor=null; precarregarTexturasFita();
       if(TELA==='cores') atualizarCores();
       else if(TELA==='fita'&&typeof fitaLive==='function'&&document.getElementById('fitaRes')) fitaLive(true);
+      else if(TELA==='lamina'&&document.getElementById('lamRes')) lamLive(true);
       else if(TELA==='sa') atualizarSA(); else if(TELA==='sa-est') atualizarSAEst();
       else if(TELA==='sc') atualizarSC(); else if(TELA==='sc-est') atualizarSCEst();
       else if(TELA==='sa-detalhe'&&saViewId) verSA(saViewId); else if(TELA==='sc-detalhe'&&scViewId) verSC(scViewId); },
@@ -7590,9 +7607,11 @@
       atualizarAvatarTopo(); if(TELA==='usuarios') renderUsuarios(); else if(TELA==='clientes') atualizarClientes(true); else if(TELA==='orckanban') okAtualizar(); else if(TELA==='cronomed') cmAtualizar(); else if(TELA==='orcagenda') oraAtualizar(); else if(TELA==='pastaprod') pqAtualizar(); else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar(); else if(TELA==='rend') renderRendimento(); else if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } },
       e=>console.warn('usuarios:',e.message));
     db.ref('equipe').on('value',s=>{ EQUIPE=Object.values(s.val()||{}).sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||'')));
+      apAutoOk.eq=true; apAutoRodar();
       if(TELA==='equipe') renderEquipe(); else if(TELA==='clientes') atualizarClientes(true); else if(TELA==='orckanban') okAtualizar(); else if(TELA==='cronomed') cmAtualizar(); else if(TELA==='orcagenda') oraAtualizar(); else if(TELA==='pastaprod') pqAtualizar(); else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar(); });
     db.ref('ops').on('value',s=>{ OPS=Object.values(s.val()||{}).sort((a,b)=>String(b.numero||'').localeCompare(String(a.numero||'')));
       resumoCarregado.ops=true; sincronizarResumoTela();
+      apAutoOk.ops=true; apAutoRodar();
       if(TELA==='ops') renderOPs(); else if(TELA==='ori-det') oriAtualizarOPBar(); else if(TELA==='apont') renderApont();
       else if(TELA==='apont-op'&&apontOP) abrirApont(apontOP);
       else if(TELA==='acomp-op') renderAcompOP();
@@ -7614,6 +7633,8 @@
     db.ref('solfitas').on('value',s=>{ SOLFITAS=objParaArray(s);
       if(TELA==='solfitas') renderSolFitas(); },
       e=>toast('Erro de leitura: '+e.message));
+    db.ref('sollaminas').on('value',s=>{ SOLLAMINAS=objParaArray(s); if(TELA==='sollaminas') renderSolLams(); },
+      e=>toast('Erro de leitura (lâminas): '+e.message));
     db.ref('histFitas').on('value',s=>{ HISTFITAS=Object.values(s.val()||{}).sort((a,b)=>String(b.criadoEm||'').localeCompare(String(a.criadoEm||'')));
       if(TELA==='histfitas') atualizarHistFitas(); else if(TELA==='histfita-det'&&histFitaId) verHistFita(histFitaId); },
       e=>toast('Erro de leitura do histórico: '+e.message));
@@ -7636,7 +7657,10 @@
       if(TELA==='lead' && !(ae&&ae.classList&&ae.classList.contains('lt-inp'))) renderLead();
       else if(TELA==='apont-op'&&apontOP) abrirApont(apontOP);
       else if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } });
-    db.ref('feriados').on('value',s=>{ FERIADOS=s.val()||{}; if(typeof render==='function'&&TELA==null) render(); });
+    db.ref('feriados').on('value',s=>{ FERIADOS=s.val()||{}; apAutoOk.fer=true; apAutoRodar(); if(typeof render==='function'&&TELA==null) render(); });
+    db.ref('configApontAuto').on('value',s=>{ APAUTO=s.val(); apAutoOk.cfg=true; apAutoRodar();
+      if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } },
+      e=>toast('Erro de leitura (apontamento automático): '+e.message));
     db.ref('.info/connected').on('value',s=>{
       document.getElementById('syncOff').classList.toggle('show', s.val()===false);
     });
@@ -9235,14 +9259,14 @@
   function fitasBorda(){ return INSUMOS.filter(i=>/^\s*fita de borda/i.test(i.descricao||'')); }
   function gruposFita(){
     const m={};
-    fitasBorda().forEach(i=>{ const k=materialDe(i.descricao); (m[k]=m[k]||[]).push(i); });
+    fitasBorda().concat(laminasNat()).forEach(i=>{ const k=chaveMat(i); (m[k]=m[k]||[]).push(i); });
     return Object.keys(m).sort((a,b)=>a.localeCompare(b)).map(k=>({nome:k,
-      itens:m[k].sort((a,b)=>(larguraDe(a.descricao)||0)-(larguraDe(b.descricao)||0)||String(a.codigo).localeCompare(String(b.codigo)))}));
+      itens:m[k].sort((a,b)=>medidaOrd(a)-medidaOrd(b)||String(a.codigo).localeCompare(String(b.codigo)))}));
   }
   function irmaosFita(id){
     const it=INSUMOS.find(x=>x.id===id); if(!it) return [];
-    const k=materialDe(it.descricao);
-    return fitasBorda().filter(x=>x.id!==id && materialDe(x.descricao)===k);
+    const k=chaveMat(it);
+    return fitasBorda().concat(laminasNat()).filter(x=>x.id!==id && chaveMat(x)===k);
   }
   function corDe(id){ const c=CORES_FITA[id]; return c&&/^#[0-9a-f]{6}$/i.test(c.hex||'')?c.hex.toLowerCase():null; }
   function imgDe(id){ const c=CORES_FITA[id]; return c&&c.img&&/^https:\/\/[^\s'"()]+$/.test(c.img)?c.img:null; }
@@ -9413,7 +9437,7 @@
     view.innerHTML=`<div class="page">
       <div class="page-head"><div><h1 class="page-title">Cadastro de Cores</h1><p class="page-sub" id="corSub"></p></div></div>
       <div class="toolbar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <input class="search" id="buscaCorIn" value="${escHtml(buscaCor).replace(/"/g,'&quot;')}" placeholder="Buscar fita por código, nome, marca..." oninput="buscaCor=this.value; atualizarCores()">
+        <input class="search" id="buscaCorIn" value="${escHtml(buscaCor).replace(/"/g,'&quot;')}" placeholder="Buscar fita ou lâmina por código, nome, marca..." oninput="buscaCor=this.value; atualizarCores()">
         <label style="display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" class="ck" ${soSemCor?'checked':''} onchange="soSemCor=this.checked; atualizarCores()"> Só sem cor</label>
       </div>
@@ -9422,8 +9446,8 @@
   }
   function atualizarCores(){
     const b=document.getElementById('corBody'); if(!b) return;
-    const todas=fitasBorda(), com=todas.filter(i=>temCor(i.id)).length;
-    const sub=document.getElementById('corSub'); if(sub) sub.textContent=`${todas.length} fita(s) de borda · ${com} com cor · ${todas.length-com} sem cor`;
+    const todas=fitasBorda().concat(laminasNat()), com=todas.filter(i=>temCor(i.id)).length, nLam=laminasNat().length;
+    const sub=document.getElementById('corSub'); if(sub) sub.textContent=`${todas.length-nLam} fita(s) de borda · ${nLam} lâmina(s) natural(is) · ${com} com cor · ${todas.length-com} sem cor`;
     const q=(buscaCor||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
     const grupos=gruposFita().map(g=>({nome:g.nome,total:g.itens.length,itens:g.itens.filter(i=>{
       if(soSemCor&&temCor(i.id)) return false;
@@ -9432,10 +9456,10 @@
     if(!grupos.length){ b.innerHTML=`<div class="empty"><p>Nenhum resultado.</p></div>`; return; }
     b.innerHTML=grupos.slice(0,150).map(g=>`<div class="cor-grupo">
       <div class="cor-gh"><b>${escHtml(g.nome)}</b><small>${g.total} medida(s)</small></div>
-      ${g.itens.map(i=>{ const h=corDe(i.id), im=imgDe(i.id), l=larguraDe(i.descricao), n=irmaosFita(i.id).length, tem=temCor(i.id);
+      ${g.itens.map(i=>{ const h=corDe(i.id), im=imgDe(i.id), n=irmaosFita(i.id).length, tem=temCor(i.id);
         return `<div class="cor-row">
           <span class="cod-mono">${escHtml(i.codigo)}</span>
-          <span>${l!=null?l+' mm':'—'}</span>
+          <span>${medidaTxt(i)}</span>
           <span class="cor-sw" style="${estiloCor(i.id).replace(/"/g,'&quot;')}" title="${im?'Textura':(h||'Sem cor')}"></span>
           <span class="cod-mono" style="font-weight:500">${h?h.toUpperCase():'—'}${im?' <small style="color:var(--muted);font-family:inherit">textura</small>':''}</span>
           <span class="cor-acoes">
@@ -9522,7 +9546,7 @@
     const dif=irm.filter(x=>temCor(x.id)&&(corDe(x.id)!==h||imgDe(x.id)!==imgDe(id))).length;
     if(corSel.prevUrl) URL.revokeObjectURL(corSel.prevUrl);
     corSel={blob:null,prevUrl:null,atual:imgDe(id),usa:true}; corBase=null;
-    abrirModal('Cor da fita',
+    abrirModal(ehLamina(it)?'Cor da lâmina natural':'Cor da fita',
       `<p style="margin:0 0 12px;font-weight:600;font-size:13px">${escHtml(it.codigo)} — ${escHtml(it.descricao)}</p>
        <div class="cor-drop" id="corDrop" tabindex="0" onclick="document.getElementById('corFile').click()">
          <b>Cole o print aqui (Ctrl+V)</b><br>ou clique para escolher a imagem</div>
@@ -10257,8 +10281,8 @@
         :`<input disabled placeholder="Selecione um cliente primeiro">`}
       </div>`;
   }
-  function objVinc(n){ return n==='saForm'?saForm:(n==='scForm'?scForm:(n==='simE'?simE:(n==='solFitaCalc'?solFitaCalc:simFita))); }
-  function redrawVinc(n){ ({renderSAForm,renderSCForm,renderSimForm,renderSimFita,renderSolFitaNovo})[n](); }
+  function objVinc(n){ return n==='saForm'?saForm:(n==='scForm'?scForm:(n==='simE'?simE:(n==='solFitaCalc'?solFitaCalc:(n==='solLamCalc'?solLamCalc:simFita)))); }
+  function redrawVinc(n){ ({renderSAForm,renderSCForm,renderSimForm,renderSimFita,renderSolFitaNovo,renderSolLamNovo})[n](); }
   function vincFecha(){ const b=document.getElementById('vincList'); if(b) b.innerHTML=''; }
   function vincBusca(input,alvo,redraw){
     const q=(input.value||'').trim().toLowerCase(), box=document.getElementById('vincList');
@@ -11281,6 +11305,415 @@
     }).join('');
   }
 
+
+  /* ================= PCP — Solicitação de Lâmina Natural =================
+     A lâmina natural vem em CHAPAS (ex.: 2800 × 650 mm) cadastradas no Cadastro simples como "NOME + dimensões".
+     Cada necessidade (largura em mm × metros) é cortada em TIRAS no sentido do comprimento da chapa (veio da madeira).
+     Tiras de mesma largura são somadas, recebem a margem de perda (%) e cada corte consome a perda de corte (mm).
+     Configuração em configLamina/{corteMm,margemPct}. Texturas ficam em coresFita (mesmo Cadastro de Cores da fita). */
+  const RE_LAM=/^\s*l[aâ]mina\s+natural/i;
+  const RE_LAM_DIM=/(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?/i;   // 2800 mm x 650 mm  →  comprimento × largura
+  const LAM_RETALHO_MIN={w:40,len:300};   // retalho "reaproveitável" (verde): ≥ 40 mm de largura e ≥ 300 mm de comprimento
+  function ehLamina(i){ return RE_LAM.test((i&&i.descricao)||''); }
+  function laminasNat(){ return INSUMOS.filter(ehLamina); }
+  function dimLamina(desc){
+    const m=String(desc||'').match(RE_LAM_DIM); if(!m) return null;
+    const c=parseFloat(m[1].replace(',','.')), l=parseFloat(m[2].replace(',','.'));
+    return (c>0&&l>0)?{c,l}:null;
+  }
+  function matLamina(desc){ return String(desc||'').replace(RE_LAM_DIM,' ').replace(/\s*[-–]\s*$/,'').replace(/\s{2,}/g,' ').trim().toUpperCase(); }
+  function chaveMat(i){ return ehLamina(i)?matLamina(i.descricao):materialDe(i.descricao); }
+  function medidaOrd(i){ if(ehLamina(i)){ const d=dimLamina(i.descricao); return d?d.c*d.l:0; } return larguraDe(i.descricao)||0; }
+  function medidaTxt(i){
+    if(ehLamina(i)){ const d=dimLamina(i.descricao); return d?`${fmtNum(d.c)} × ${fmtNum(d.l)} mm`:'—'; }
+    const l=larguraDe(i.descricao); return l!=null?l+' mm':'—';
+  }
+
+  let LAM_CFG={corteMm:0,margemPct:0};
+  let simL={linhas:[],resultado:null};
+  function linhaLamVazia(){ return {insumoId:null,codigo:'',descricao:'',comp:'',larg:'',larguraNec:'',metragemNec:'',qtd:1}; }
+  simL.linhas=[linhaLamVazia()];
+
+  // textura/cor da lâmina: a do próprio item; senão a de outra medida de chapa do mesmo material
+  function lamVisual(id,desc){
+    let it=INSUMOS.find(x=>x.id===id);
+    if(!(it&&temCor(it.id))){ const k=matLamina(desc); it=laminasNat().find(x=>temCor(x.id)&&matLamina(x.descricao)===k)||null; }
+    if(!it) return null;
+    const img=imgDe(it.id), hex=corDe(it.id)||'#999999';
+    return {img,hex,estilo:img?`background:url('${img}') center/cover`:`background:${hex}`};
+  }
+
+  function lamSalvarCfg(campo,v){
+    const n=parseFloat(String(v).replace(',','.'));
+    const max=campo==='corteMm'?50:100;
+    const val=isFinite(n)&&n>0?Math.min(max,+n.toFixed(2)):0;
+    db.ref('configLamina/'+campo).set(val>0?val:null)
+      .then(()=>{ LAM_CFG[campo]=val; const i=document.getElementById(campo==='corteMm'?'lamCorteMm':'lamMargem'); if(i) i.value=val||''; if(TELA==='lamina') lamLive(true);
+        toast(campo==='corteMm'?(val>0?'Perda de corte salva':'Perda de corte removida'):(val>0?'Margem de perda salva':'Margem de perda removida')); })
+      .catch(e=>toast('Erro ao salvar: '+e.message));
+  }
+
+  function renderLam(){
+    TELA='lamina';
+    const esc=v=>String(v==null?'':v).replace(/"/g,'&quot;');
+    const rows=simL.linhas.map((r,i)=>`<tr>
+      <td style="width:140px"><input class="cell-in" data-lr="${i}" value="${esc(r.codigo)}" autocomplete="off" placeholder="1.01.000..."
+        oninput="lamBusca(this,'cod')" onblur="setTimeout(lamFecha,140)"></td>
+      <td><input class="cell-in" data-lr="${i}" value="${esc(r.descricao)}" autocomplete="off" placeholder="Busque a lâmina pela descrição..."
+        oninput="lamBusca(this,'desc')" onblur="setTimeout(lamFecha,140)"></td>
+      <td class="sep-l" style="width:112px"><input class="cell-in ctr fita-auto" type="number" step="any" min="0" value="${esc(r.comp)}" placeholder="mm" title="Comprimento da chapa (sentido do veio)"
+        oninput="simL.linhas[${i}].comp=this.value; lamLive()"></td>
+      <td style="width:104px"><input class="cell-in ctr fita-auto" type="number" step="any" min="0" value="${esc(r.larg)}" placeholder="mm" title="Largura da chapa"
+        oninput="simL.linhas[${i}].larg=this.value; lamLive()"></td>
+      <td class="sep-l" style="width:116px"><input class="cell-in ctr" type="number" step="any" min="0" value="${esc(r.larguraNec)}" placeholder="mm"
+        oninput="simL.linhas[${i}].larguraNec=this.value; lamLive()"></td>
+      <td style="width:112px"><input class="cell-in ctr" type="number" step="any" min="0" value="${esc(r.metragemNec)}" placeholder="m" title="Total de metros necessários nesta largura"
+        oninput="simL.linhas[${i}].metragemNec=this.value; lamLive()"></td>
+      <td style="width:72px"><input class="cell-in ctr" type="number" step="1" min="1" value="${esc(r.qtd)}" oninput="simL.linhas[${i}].qtd=this.value; lamLive()"></td>
+      <td class="acoes"><button class="icon-btn danger" title="Remover linha" onclick="lamRem(${i})">${TRASH_SVG}</button></td>
+    </tr>`).join('');
+    view.innerHTML=`<div class="page page-wide ft-page">
+      <div class="ft-top"><div><h1 class="ft-title">Solicitação de Lâmina Natural</h1>
+        <p class="ft-sub">Informe a lâmina e os metros de cada largura. O plano de corte de cada chapa é montado enquanto você preenche.</p></div></div>
+
+      <section class="ft-card">
+        <div class="ft-card-h">
+          <div><h2>Necessidades do projeto</h2><p>Uma linha para cada largura de lâmina que o projeto pede.</p></div>
+          <div class="ft-cfg-perda">
+            <label class="ft-corte" title="Percentual somado à metragem pedida (ex.: 10 m com 5% → 10,5 m)."><span>Margem de perda</span>
+              <input id="lamMargem" type="number" step="any" min="0" max="100" value="${LAM_CFG.margemPct||''}" placeholder="0"
+                onchange="lamSalvarCfg('margemPct',this.value)" onkeydown="if(event.key==='Enter') this.blur()"><em>%</em></label>
+            <label class="ft-corte" title="Largura que a lâmina consome a cada corte (ex.: 4 mm)."><span>Perda de corte</span>
+              <input id="lamCorteMm" type="number" step="any" min="0" max="50" value="${LAM_CFG.corteMm||''}" placeholder="0"
+                onchange="lamSalvarCfg('corteMm',this.value)" onkeydown="if(event.key==='Enter') this.blur()"><em>mm</em></label>
+          </div>
+        </div>
+        <div class="ft-strip"><span class="fr-t">Como calcula</span>
+          <span class="fr-obs" style="margin-left:0">As lâminas são cadastradas no Cadastro simples como <b>Nome + dimensões da chapa</b> (ex.: LÂMINA NATURAL ULTRA FREIJÓ CLARO 2800 MM X 650 MM). Cada largura é cortada em tiras no sentido do comprimento da chapa.</span></div>
+        <div class="ft-tw"><table class="ft-tbl">
+          <thead>
+            <tr class="ft-grp"><th colspan="2"></th><th colspan="2" class="g-rolo sep-l"><span>Chapa do fornecedor</span></th><th colspan="3" class="g-nec sep-l"><span>Necessidade</span></th><th></th></tr>
+            <tr><th>Código</th><th>Descrição</th>
+              <th class="sep-l">Comprim. (mm)</th><th>Largura (mm)</th>
+              <th class="sep-l">Largura (mm)</th><th>Total (m)</th>
+              <th>Qtde</th><th></th></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+        <div class="ft-add">
+          <button class="btn btn-ghost" onclick="lamAdd(1)">${ICO_PLUS}Adicionar linha</button>
+          <button class="btn btn-ghost" onclick="lamAdd(5)">${ICO_PLUS}5 linhas</button>
+        </div>
+      </section>
+
+      <div class="ft-plano">
+        <div class="ft-plano-h"><h2>Plano de corte</h2><span class="ft-live">Ao vivo</span></div>
+        <div id="lamRes"></div>
+      </div>
+      <div class="ft-bar" id="lamBar"></div>
+      <div id="lamAc"></div>
+    </div>`;
+    lamLive(true);
+  }
+  function lamAdd(n){ for(let i=0;i<n;i++) simL.linhas.push(linhaLamVazia()); renderLam(); }
+  function lamRem(i){ simL.linhas.splice(i,1); if(!simL.linhas.length) simL.linhas.push(linhaLamVazia()); renderLam(); }
+  function lamFecha(){ const b=document.getElementById('lamAc'); if(b) b.innerHTML=''; }
+  function lamBusca(input,modo){
+    const i=parseInt(input.dataset.lr,10), q=(input.value||'').trim().toLowerCase();
+    if(modo==='cod') simL.linhas[i].codigo=input.value; else simL.linhas[i].descricao=input.value;
+    const box=document.getElementById('lamAc');
+    if(q.length<2&&!(q.length&&modo==='cod')){ box.innerHTML=''; return; }
+    const termos=q.split(/\s+/).filter(Boolean);
+    const res=laminasNat().filter(x=>{
+      const alvo=(modo==='cod'?String(x.codigo):String(x.descricao)).toLowerCase();
+      return termos.every(t=>alvo.includes(t));
+    }).slice(0,80);
+    if(!res.length){ box.innerHTML=''; return; }
+    const r=input.getBoundingClientRect();
+    box.innerHTML=`<div class="ac-float" style="display:block;position:fixed;top:${r.bottom+3}px;left:${r.left}px;min-width:${Math.max(r.width,340)}px">
+      ${res.map(x=>{ const d=dimLamina(x.descricao);
+        return `<div class="acf-i" onmousedown="lamEscolher(${i},'${x.id}')">
+          <span class="acf-c">${escHtml(x.codigo)}</span><span class="acf-d">${escHtml(x.descricao)}</span>
+          ${d?`<span class="acf-u">${fmtNum(d.c)}×${fmtNum(d.l)}</span>`:''}</div>`; }).join('')}</div>`;
+  }
+  function lamEscolher(i,id){
+    const x=INSUMOS.find(y=>y.id===id); if(!x) return;
+    const d=dimLamina(x.descricao);
+    simL.linhas[i]={...simL.linhas[i],insumoId:x.id,codigo:x.codigo,descricao:x.descricao,comp:d?d.c:'',larg:d?d.l:''};
+    lamFecha(); renderLam();
+    if(!d) toast('Não identifiquei as dimensões da chapa na descrição — preencha comprimento e largura manualmente');
+  }
+
+  let _lamRaf=0;
+  function lamLive(agora){
+    if(agora===true){ lamAtualizar(); return; }
+    cancelAnimationFrame(_lamRaf); _lamRaf=requestAnimationFrame(lamAtualizar);
+  }
+
+  /* --- núcleo do cálculo ---
+     1) soma os metros de cada largura (dentro de cada chapa/material) e aplica a margem de perda;
+     2) divide em tiras do comprimento da chapa (+ 1 tira curta com o resto);
+     3) cada tira ocupa largura + perda de corte; empilha as tiras nas chapas (maior largura primeiro). */
+  function lamCalcular(linhas=simL.linhas, pctFixo){
+    const kerf=Math.max(0,+LAM_CFG.corteMm||0), pct=pctFixo!=null?pctFixo:Math.max(0,+LAM_CFG.margemPct||0);
+    const grupos=new Map(); let semDim=0;
+    linhas.forEach(r=>{
+      const w=parseFloat(r.larguraNec), m=parseFloat(r.metragemNec), q=Math.max(1,parseInt(r.qtd,10)||1);
+      const C=parseFloat(r.comp), W=parseFloat(r.larg);
+      if(!r.descricao||!(w>0)||!(m>0)) return;
+      if(!(C>0)||!(W>0)){ semDim++; return; }
+      const k=matLamina(r.descricao)+'|'+C+'|'+W;
+      if(!grupos.has(k)) grupos.set(k,{mat:matLamina(r.descricao),insumoId:r.insumoId,desc:r.descricao,C,W,req:new Map()});
+      const g=grupos.get(k); g.req.set(w,(g.req.get(w)||0)+m*q);
+    });
+    const out=[];
+    grupos.forEach(g=>{
+      const bandas=[], imposs=[], resumo=[];
+      [...g.req.entries()].sort((a,b)=>b[0]-a[0]).forEach(([w,base])=>{
+        if(w>g.W+1e-9){ imposs.push({w,m:base}); return; }
+        const h=Math.min(g.W,w+kerf), totMm=base*1000*(1+pct/100);
+        const cheias=Math.floor(totMm/g.C+1e-9), resto=totMm-cheias*g.C;
+        for(let i=0;i<cheias;i++) bandas.push({w,h,len:g.C});
+        const r2=resto>1e-6?+resto.toFixed(3):0;
+        if(r2>0) bandas.push({w,h,len:r2});
+        resumo.push({w,base,pct,totMm,cheias,resto:r2});
+      });
+      const chapas=[];
+      bandas.sort((a,b)=>b.h-a.h||b.len-a.len).forEach(b=>{
+        let ch=chapas.find(c=>c.livre+kerf+1e-9>=b.h);
+        if(!ch){ ch={n:chapas.length+1,bandas:[],livre:g.W}; chapas.push(ch); }
+        b.y=g.W-ch.livre; ch.livre=Math.max(0,ch.livre-b.h); ch.bandas.push(b);
+      });
+      const sobras=[];
+      chapas.forEach(ch=>{
+        if(ch.livre>=5) sobras.push({chapa:ch.n,w:ch.livre,len:g.C});
+        ch.bandas.forEach(b=>{ if(g.C-b.len>=5) sobras.push({chapa:ch.n,w:b.w,len:g.C-b.len}); });
+      });
+      sobras.forEach(s=>{ s.util=s.w>=LAM_RETALHO_MIN.w&&s.len>=LAM_RETALHO_MIN.len; });
+      const usada=bandas.reduce((a,b)=>a+b.w*b.len,0), comprada=chapas.length*g.C*g.W;
+      out.push({...g,kerf,pct,bandas,chapas,sobras,imposs,resumo,usada,comprada,aprov:comprada?Math.min(100,usada/comprada*100):0});
+    });
+    return {grupos:out,semDim};
+  }
+
+  function lamAtualizar(){
+    const box=document.getElementById('lamRes'), bar=document.getElementById('lamBar'); if(!box||!bar) return;
+    const R=lamCalcular(); simL.resultado=R;
+    const aviso=R.semDim?`<div class="ft-aviso" style="margin-bottom:14px"><b>${R.semDim} linha(s) sem dimensão da chapa.</b> Informe o comprimento e a largura da chapa para calcular.</div>`:'';
+    if(!R.grupos.length){
+      box.innerHTML=aviso+`<div class="ft-vazio">${ICO_VAZIO}<b>Nenhum plano ainda</b>Escolha a lâmina, informe a largura e o total de metros necessários.<br>O corte de cada chapa aparece aqui na hora.</div>`;
+      bar.innerHTML=`<div class="ft-bar-info"><span class="vazio">Preencha ao menos uma linha para ver o plano de corte.</span></div>`;
+      return;
+    }
+    box.innerHTML=aviso+R.grupos.map(lamHtmlGrupo).join('');
+    const tot=R.grupos.reduce((a,g)=>({ch:a.ch+g.chapas.length,m2:a.m2+g.comprada/1e6,u:a.u+g.usada,c:a.c+g.comprada}),{ch:0,m2:0,u:0,c:0});
+    const ap=tot.c?Math.min(100,tot.u/tot.c*100):0;
+    bar.innerHTML=`<div class="ft-bar-info">
+        <span><b>${tot.ch}</b>chapa${tot.ch===1?'':'s'} a comprar</span>
+        <span><b>${fmtNum(+tot.m2.toFixed(2))} m²</b>comprados</span>
+        <span><b>${R.grupos.length}</b>material${R.grupos.length===1?'':'is'}</span>
+        <span><b>${ap.toFixed(1).replace('.',',')}%</b>de aproveitamento</span></div>
+      <button class="btn btn-primary" style="margin-left:auto" onclick="verSolLam()">Gerar Solicitação de Lâmina</button>`;
+  }
+
+  let _lamSvgN=0;
+  function lamPlanoSVG(ch,g,vis){
+    const W=980, pl=62, pr=18, pt=10, pb=32, uid='lm'+(++_lamSvgN);
+    const iw=W-pl-pr, ih=Math.max(84,Math.min(260,iw*g.W/g.C)), H=pt+ih+pb;
+    const ex=mm=>pl+(mm/g.C)*iw, ey=mm=>pt+(mm/g.W)*ih;
+    const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||11}" font-weight="${o.w||600}" fill="${o.c||'#8a8a93'}">${t}</text>`;
+    const mTxt=mm=>fmtNum(+(mm/1000).toFixed(3));
+    const pidTex=vis&&vis.img?uid+'t':null;
+    let g2=`<defs>
+      <pattern id="${uid}s" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e9f2eb"/><line x1="0" y1="0" x2="0" y2="8" stroke="#a9cfb3" stroke-width="2.2"/></pattern>
+      <pattern id="${uid}r" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#eeede7"/><line x1="0" y1="0" x2="0" y2="8" stroke="#d6d4ca" stroke-width="2.2"/></pattern>
+      <linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+      <clipPath id="${uid}c"><rect x="${pl}" y="${pt}" width="${iw}" height="${ih}" rx="8"/></clipPath>
+      ${pidTex?`<pattern id="${pidTex}" patternUnits="userSpaceOnUse" x="${pl}" y="${pt}" width="${iw}" height="${ih}"><g transform="translate(0 ${ih}) rotate(-90)"><image href="${vis.img}" x="0" y="0" width="${ih}" height="${iw}" preserveAspectRatio="xMidYMid slice"/></g></pattern>`:''}
+      </defs>`;
+    g2+=`<rect x="${pl}" y="${pt}" width="${iw}" height="${ih}" rx="8" fill="#fff" stroke="#d3d1c6"/><g clip-path="url(#${uid}c)">`;
+    // sobras: o que resta na altura da chapa e a ponta das tiras curtas
+    g.sobras.filter(s=>s.chapa===ch.n).forEach(s=>{
+      const isBottom=Math.abs(s.len-g.C)<1e-6 && s.w===ch.livre;
+      let x,y,w,h;
+      if(isBottom){ x=ex(0); y=ey(g.W-ch.livre); w=ex(g.C)-x; h=ey(g.W)-y; }
+      else{ const b=ch.bandas.find(bb=>Math.abs(bb.w-s.w)<1e-6&&Math.abs((g.C-bb.len)-s.len)<1e-6); if(!b) return; x=ex(b.len); y=ey(b.y); w=ex(g.C)-x; h=ey(b.y+b.h)-y; }
+      g2+=`<rect x="${x}" y="${y}" width="${Math.max(1,w)}" height="${Math.max(2,h)}" fill="url(#${uid}${s.util?'s':'r'})"/>`;
+      const t=`sobra ${fmtNum(+s.w.toFixed(1))} × ${fmtNum(+s.len.toFixed(0))} mm`;
+      if(w>t.length*6.4+16&&h>=17) g2+=T(x+w/2,y+h/2+4,t,{s:10.5,c:s.util?'#2f6b39':'#8d8d95'});
+    });
+    ch.bandas.forEach(b=>{
+      const x=ex(0), y=ey(b.y), w=Math.max(1,ex(b.len)-x), h=Math.max(2,ey(b.y+b.w)-y);   // a tira tem w; o resto de b.h é o corte
+      const rx=x+.5, ry=y+.5, rw=Math.max(1,w-1), rh=Math.max(2,h-1), t=`${fmtNum(b.w)}mm × ${mTxt(b.len)}m`;
+      const fill=pidTex?`url(#${pidTex})`:(vis?vis.hex:'#982424');
+      g2+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="3" fill="${fill}"/>`;
+      if(vis) g2+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="3" fill="url(#${uid}g)"/>`;
+      g2+=`<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="3" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`;
+      if(b.h>b.w){ const ky=ey(b.y+b.w); g2+=`<rect x="${x}" y="${ky}" width="${w}" height="${Math.max(1,ey(b.y+b.h)-ky)}" fill="#3a3a40" opacity=".55"/>`; }   // perda de corte
+      if(w>t.length*6.9+34&&h>=24){ const tw=t.length*6.9+20;
+        g2+=`<rect x="${x+w/2-tw/2}" y="${y+h/2-10}" width="${tw}" height="20" rx="10" fill="rgba(20,20,24,.64)"/>`+T(x+w/2,y+h/2+4,t,{s:12,w:700,c:'#fff'}); }
+      else if(!vis&&w>t.length*6.4+16&&h>=17) g2+=T(x+w/2,y+h/2+4,t,{s:12,w:700,c:'#fff'});
+    });
+    g2+=`</g>`;
+    const yb=pt+ih+8;
+    g2+=`<line x1="${pl}" y1="${yb}" x2="${pl+iw}" y2="${yb}" stroke="#cfcdc2"/>`;
+    for(let v=0; v<g.C-1e-9; v+=500){ const xx=ex(v); if(xx>ex(g.C)-34&&v>0) break;
+      g2+=`<line x1="${xx}" y1="${yb}" x2="${xx}" y2="${yb+4}" stroke="#bdbbb0"/>`+T(xx,yb+17,mTxt(v),{s:11,w:500,a:v===0?'start':'middle'}); }
+    g2+=`<line x1="${pl+iw}" y1="${yb}" x2="${pl+iw}" y2="${yb+4}" stroke="#bdbbb0"/>`+T(pl+iw,yb+17,mTxt(g.C)+' m',{s:11,a:'end',w:700,c:'#5c5c65'});
+    g2+=T(pl-12,pt+ih/2+4,fmtNum(g.W)+' mm',{a:'end',s:11,w:700,c:'#5c5c65'});
+    return `<div class="ft-svgw"><svg viewBox="0 0 ${W} ${H}" class="pc-svg" role="img" aria-label="Plano de corte da chapa ${ch.n}">${g2}</svg></div>`;
+  }
+
+  function lamHtmlGrupo(g){
+    const vis=lamVisual(g.insumoId,g.desc), nc=g.chapas.length, mTxt=mm=>fmtNum(+(mm/1000).toFixed(3));
+    const cls=g.aprov>=80?'ok':(g.aprov>=55?'mid':'low');
+    const comMargem=g.resumo.filter(r=>r.pct>0&&r.cheias+(r.resto?1:0)>0);
+    const legTex=vis?`<i style="${vis.estilo};box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)"></i>`:`<i style="background:#982424"></i>`;
+    return `<section class="ft-mat">
+      <div class="ft-mat-top">
+        <div><h3>${escHtml(g.mat)||'(sem material identificado)'}</h3>
+          <div class="ft-chips"><span>${nc}× ${fmtNum(g.C)} × ${fmtNum(g.W)} mm</span><span>${fmtNum(+(g.C*g.W/1e6).toFixed(3))} m² por chapa</span>${vis?'':'<span style="background:#fdf1dc;color:#8a5a13">Sem textura cadastrada</span>'}</div></div>
+        <div class="ft-buy"><b>${nc} chapa${nc===1?'':'s'}</b><span>para comprar</span></div>
+        <div class="ft-meter ${cls}"><span>Aproveitamento <b>${g.aprov.toFixed(1).replace('.',',')}%</b></span><div class="ft-meter-bar"><i style="width:${Math.max(2,g.aprov).toFixed(1)}%"></i></div></div>
+      </div>
+      ${comMargem.length?`<div class="ft-perda">Margem de perda somada à metragem:${comMargem.map(r=>`<span class="fr-p fr-item">${fmtNum(r.w)}mm · ${fmtNum(+r.base.toFixed(2))} m + ${fmtNum(r.pct)}% = ${fmtNum(+(r.totMm/1000).toFixed(2))} m</span>`).join('')}</div>`:''}
+      ${g.kerf>0?`<div class="ft-perda">Perda de corte considerada:<span class="fr-p fr-item">${fmtNum(+g.kerf.toFixed(2))} mm por corte</span></div>`:''}
+      ${g.imposs.length?`<div class="ft-aviso"><b>${g.imposs.length} largura(s) maior(es) que a chapa:</b> ${g.imposs.slice(0,4).map(a=>`${fmtNum(a.w)}mm × ${fmtNum(+a.m.toFixed(2))}m`).join(', ')}. A chapa tem ${fmtNum(g.W)} mm de largura.</div>`:''}
+      <table class="ft-pt" style="margin-top:16px"><thead><tr><th>Largura</th><th>Metragem (c/ margem)</th><th>Tiras</th></tr></thead>
+        <tbody>${g.resumo.map(r=>`<tr><td><b>${fmtNum(r.w)} mm</b></td><td>${fmtNum(+(r.totMm/1000).toFixed(2))} m</td>
+          <td>${r.cheias?`${r.cheias}× de ${mTxt(g.C)} m`:''}${r.cheias&&r.resto?' + ':''}${r.resto?`1× de ${mTxt(r.resto)} m`:''}</td></tr>`).join('')}</tbody></table>
+      ${g.chapas.map(ch=>`<div class="ft-rolo">
+        <div class="ft-rolo-t"><b>Chapa ${ch.n}</b><span>${fmtNum(g.C)} × ${fmtNum(g.W)} mm</span>
+          <i>${ch.bandas.length} tira${ch.bandas.length===1?'':'s'}${ch.livre>=5?` · sobra de ${fmtNum(+ch.livre.toFixed(1))} mm de largura`:''}</i></div>
+        ${lamPlanoSVG(ch,g,vis)}
+        <table class="ft-pt"><thead><tr><th>Tira</th><th>Posição na largura</th><th>Comprimento</th></tr></thead>
+          <tbody>${ch.bandas.map(b=>`<tr><td><b>${fmtNum(b.w)}mm × ${mTxt(b.len)}m</b></td>
+            <td>${fmtNum(+b.y.toFixed(2))} → ${fmtNum(+(b.y+b.w).toFixed(2))} mm</td><td>0 → ${mTxt(b.len)} m</td></tr>`).join('')}</tbody></table>
+      </div>`).join('')}
+      ${g.sobras.length?`<div class="ft-sob">Sobras:${g.sobras.slice().sort((a,b)=>(b.w*b.len)-(a.w*a.len)).map(s=>`<span class="fs-p ${s.util?'util':''}">Chapa ${s.chapa} · ${fmtNum(+s.w.toFixed(1))} × ${fmtNum(+s.len.toFixed(0))} mm</span>`).join('')}</div>`:''}
+      <div class="ft-leg"><span>${legTex}Tira de lâmina</span>
+        <span><i style="background:#3a3a40;opacity:.55"></i>Perda de corte</span>
+        <span><i style="background:repeating-linear-gradient(45deg,#e9f2eb 0 3px,#a9cfb3 3px 5px)"></i>Sobra ≥ ${LAM_RETALHO_MIN.w} mm × ${LAM_RETALHO_MIN.len} mm (retalho reaproveitável)</span>
+        <span><i style="background:repeating-linear-gradient(45deg,#eeede7 0 3px,#d6d4ca 3px 5px)"></i>Sobra pequena</span></div>
+    </section>`;
+  }
+
+
+  /* ===== Solicitações de lâmina (gerar, listar, agrupar por material/textura) ===== */
+  let SOLLAMINAS=[], solLamCalc=null, slSel=new Set(), slGrupo=false;
+  const slM=n=>fmtNum(+(+n).toFixed(2))+' m';
+
+  function verSolLam(){
+    const R=lamCalcular();
+    if(R.semDim){ toast('Informe a dimensão da chapa em todas as linhas'); return; }
+    if(R.grupos.some(g=>g.imposs.length)){ toast('Há largura maior que a chapa — corrija antes de gerar'); return; }
+    const linhas=[];
+    R.grupos.forEach(g=>g.resumo.forEach(r=>linhas.push({mat:g.mat,insumoId:g.insumoId||null,
+      codigo:(simL.linhas.find(l=>l.descricao===g.desc)||{}).codigo||'',descricao:g.desc,comp:g.C,larg:g.W,
+      largura:r.w,metros:+(r.totMm/1000).toFixed(4),metrosBase:+r.base.toFixed(4),perdaPct:r.pct})));
+    if(!linhas.length){ toast('Preencha ao menos uma linha com lâmina, largura e metragem'); return; }
+    solLamCalc={linhas,ccCod:'',setor:'',obs:'',painelId:null,clienteNome:'',ambiente:'',numeroProjeto:''};
+    renderSolLamNovo();
+  }
+  function slTabela(L){
+    return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Lâmina</th><th style="width:130px">Largura nec.</th><th style="width:170px">Metros necessários</th></tr></thead>
+      <tbody>${L.map(l=>`<tr><td><div class="cel-nome">${escHtml(l.descricao)}</div><div class="cel-sub">${escHtml(l.codigo)}</div></td>
+        <td class="ctr">${fmtNum(l.largura)} mm</td><td class="ctr">${slM(l.metros)}${l.perdaPct>0?`<div class="cel-sub">${slM(l.metrosBase)} pedidos + ${fmtNum(l.perdaPct)}% de perda</div>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  function renderSolLamNovo(){
+    TELA='sollam-novo';
+    const f=solLamCalc;
+    view.innerHTML=`<div class="page page-wide">
+      <div class="page-head"><div><h1 class="page-title">Nova Solicitação de Lâmina</h1>
+        <p class="page-sub">PCP · Solicitações · Lâmina Natural</p></div>
+        <button class="btn btn-ghost" onclick="renderLam()">Voltar ao cálculo</button></div>
+      <section class="fs" style="margin-bottom:18px"><h3 class="fs-title">Destino das solicitações</h3>
+        <div class="grid">
+          <div class="fld"><label>Centro de custo<i>*</i></label>
+            <select onchange="solLamCC(this.value)"><option value="">Selecione...</option>
+              ${CCS.map(c=>`<option value="${c.codigo}" ${f.ccCod===c.codigo?'selected':''}>${escHtml(c.codigo)} - ${escHtml(c.setor)}</option>`).join('')}</select></div>
+          <div class="fld"><label>Setor</label><input value="${escHtml(f.setor)}" disabled></div>
+          <div class="fld full"><label>Observação</label><textarea oninput="solLamCalc.obs=this.value">${escHtml(f.obs)}</textarea></div>
+          ${blocoVinculo(f,'solLamCalc','renderSolLamNovo')}
+        </div></section>
+      <section class="fs"><h3 class="fs-title">Necessidade de lâmina</h3>
+        ${slTabela(f.linhas)}
+        <div class="sim-acao"><div class="sa-t">Será criada 1 solicitação de lâmina com ${f.linhas.length} item(ns)</div>
+          <button class="btn btn-primary" ${f.ccCod?'':'disabled style="opacity:.5"'} onclick="salvarSolLam(this)">Gerar Solicitação de Lâmina</button></div>
+      </section></div>`;
+  }
+  function solLamCC(cod){ solLamCalc.ccCod=cod; solLamCalc.setor=setorDe(cod); renderSolLamNovo(); }
+  function salvarSolLam(btn){
+    const f=solLamCalc; if(!f||!f.ccCod){ toast('Selecione o centro de custo'); return; }
+    btn.disabled=true;
+    const id='sl'+Date.now()+Math.floor(Math.random()*900+100);
+    const data={id,ccCod:f.ccCod,setor:f.setor,obs:(f.obs||'').trim(),...vincDados(f),itens:f.linhas,
+      criadoEm:new Date().toISOString(),criadoPor:usuarioAtual()};
+    db.ref('sollaminas/'+id).set(data).then(()=>{
+      toast('Solicitação de lâmina criada');
+      SOLLAMINAS=SOLLAMINAS.filter(x=>x.id!==id).concat([data]);
+      solLamCalc=null; simL={linhas:[linhaLamVazia()],resultado:null};
+      if(activeMod==='pcp') selectLeaf('Solicitações de lâmina'); else renderSolLams();
+    }).catch(e=>{ btn.disabled=false; toast('Erro ao salvar: '+e.message); });
+  }
+  function gruposSolLam(){
+    const m=new Map();
+    SOLLAMINAS.forEach(x=>{ const k=chaveSolFita(x);
+      if(!m.has(k)) m.set(k,{chave:k,clienteNome:x.clienteNome,ambiente:x.ambiente,numeroProjeto:x.numeroProjeto,ccCod:x.ccCod,setor:x.setor,regs:[]});
+      m.get(k).regs.push(x); });
+    return [...m.values()].sort((a,b)=>String(a.clienteNome||'').localeCompare(String(b.clienteNome||'')));
+  }
+  const slItens=g=>g.regs.flatMap(r=>fbArr(r.itens));
+  function renderSolLams(){
+    TELA='sollaminas'; slGrupo=false;
+    const G=gruposSolLam();
+    slSel=new Set([...slSel].filter(k=>G.some(g=>g.chave===k)));
+    view.innerHTML=`<div class="page">
+      <div class="page-head"><div><h1 class="page-title">Solicitações de lâmina</h1>
+        <p class="page-sub">${G.length} ambiente(s) · ${SOLLAMINAS.length} solicitação(ões) pendente(s)</p></div></div>
+      ${G.length?`<div class="table-wrap"><table class="tbl"><thead><tr><th style="width:36px"></th><th>Cliente</th><th>Ambiente</th><th>Nº Projeto</th><th>CC</th><th>Setor</th><th>Itens</th><th></th></tr></thead>
+        <tbody>${G.map(g=>{ const k=dinaAttr(g.chave); return `<tr>
+          <td><input type="checkbox" data-k="${k}" ${slSel.has(g.chave)?'checked':''} onchange="slMarcar(this)"></td>
+          <td>${escHtml(g.clienteNome)||'—'}</td><td>${escHtml(g.ambiente)||'—'}</td><td>${escHtml(g.numeroProjeto)||'—'}</td>
+          <td class="ctr">${escHtml(g.ccCod)||'—'}</td><td>${escHtml(g.setor)||'—'}</td><td class="ctr">${slItens(g).length}</td>
+          <td class="acoes"><button class="btn btn-ghost btn-sm" data-k="${k}" onclick="slVer(this.dataset.k)">Ver lâminas</button>
+            <button class="icon-btn danger" title="Excluir" data-k="${k}" onclick="slExcluir(this.dataset.k)">${TRASH_SVG}</button></td></tr>`; }).join('')}</tbody></table></div>
+        <div class="sim-acao" style="margin-top:16px"><div class="sa-t">${slSel.size} ambiente(s) selecionado(s)</div>
+          <button class="btn btn-primary" ${slSel.size?'':'disabled style="opacity:.5"'} onclick="slAgrupar()">Agrupar e calcular</button></div>`
+        :`<div class="empty"><h3>Nenhuma solicitação de lâmina pendente</h3><p>Gere solicitações pela tela Solicitação de Lâmina Natural.</p></div>`}
+    </div>`;
+  }
+  function slMarcar(el){ if(el.checked) slSel.add(el.dataset.k); else slSel.delete(el.dataset.k); renderSolLams(); }
+  function slVer(k){
+    const g=gruposSolLam().find(x=>x.chave===k); if(!g) return;
+    abrirModal('Lâminas pedidas',slTabela(slItens(g)),'<button class="btn btn-ghost" onclick="fecharModal()">Fechar</button>');
+  }
+  function slExcluir(k){
+    const g=gruposSolLam().find(x=>x.chave===k); if(!g||!confirm(`Excluir ${g.regs.length} solicitação(ões) de lâmina deste ambiente?`)) return;
+    const upd={}, ids=g.regs.map(r=>r.id); ids.forEach(id=>upd['sollaminas/'+id]=null);
+    db.ref().update(upd).then(()=>{ toast('Excluído'); SOLLAMINAS=SOLLAMINAS.filter(x=>!ids.includes(x.id)); renderSolLams(); })
+      .catch(e=>toast('Erro: '+e.message));
+  }
+  // soma mesmo material/textura (e mesma chapa) de todos os projetos e refaz o plano de corte
+  function slAgrupar(){
+    const G=gruposSolLam().filter(g=>slSel.has(g.chave)); if(!G.length) return;
+    const linhas=[], origem=new Map();
+    G.forEach(g=>slItens(g).forEach(it=>{
+      linhas.push({insumoId:it.insumoId,descricao:it.descricao,comp:it.comp,larg:it.larg,larguraNec:it.largura,metragemNec:it.metros,qtd:1});
+      const k=it.mat+'|'+it.comp+'|'+it.larg, nome=[g.clienteNome,g.ambiente,g.numeroProjeto].filter(Boolean).join(' · ')||'Sem cliente';
+      if(!origem.has(k)) origem.set(k,{mat:it.mat,total:0,proj:new Map()});
+      const o=origem.get(k); o.total+=it.metros; o.proj.set(nome,(o.proj.get(nome)||0)+it.metros);
+    }));
+    const R=lamCalcular(linhas,0);   // os metros salvos já incluem a margem de perda
+    TELA='sollam-grupo'; slGrupo=true;
+    view.innerHTML=`<div class="page page-wide ft-page">
+      <div class="ft-top"><div><h1 class="ft-title">Lâminas agrupadas</h1><p class="ft-sub">Agrupamento de ${G.length} ambiente(s)</p></div>
+        <button class="btn btn-ghost" onclick="renderSolLams()">Voltar às solicitações</button></div>
+      <section class="fs" style="margin-bottom:18px"><h3 class="fs-title">Total por material</h3>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Lâmina</th><th>De onde vem</th><th style="width:130px">Total</th></tr></thead>
+        <tbody>${[...origem.values()].map(o=>`<tr><td><div class="cel-nome">${escHtml(o.mat)}</div></td>
+          <td>${[...o.proj].map(([n,m])=>`<div class="cel-sub">${escHtml(n)}: ${slM(m)}</div>`).join('')}</td><td class="ctr"><b>${slM(o.total)}</b></td></tr>`).join('')}</tbody></table></div></section>
+      ${R.grupos.map(lamHtmlGrupo).join('')}
+    </div>`;
+  }
 
   /* ===== Calculadora flutuante ===== */
   let fitaCalcOn=false, fitaCalcPos=null, fitaCalcSt={ex:'',fin:false};
@@ -16952,7 +17385,7 @@
     view.innerHTML=`<div class="page">
       <div class="page-head"><div><h1 class="page-title">Apontamento</h1>
         <p class="page-sub">Bipe o código de barras da OP ou digite o número</p></div>
-        <div class="ap-head-dir"><button class="btn btn-ghost rel-btn" onclick="relProdAbrir()" title="Imprimir relatório do que está em produção">
+        <div class="ap-head-dir">${apAutoBotao()}<button class="btn btn-ghost rel-btn" onclick="relProdAbrir()" title="Imprimir relatório do que está em produção">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 17H5a1 1 0 01-1-1v-5a2 2 0 012-2h12a2 2 0 012 2v5a1 1 0 01-1 1h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg>
           Imprimir relatório</button>${apUserHtml()}</div></div>
       <div class="bip-box">
@@ -17532,6 +17965,115 @@
         +(lm!=null?((norm+ext)>lm?' · ATRASO de '+fmtMin((norm+ext)-lm):' · dentro do lead time'):'')); abrirApont(id); })
       .catch(e=>toast('Erro: '+e.message));
   }
+
+
+  /* ================= APONTAMENTO AUTOMÁTICO =================
+     Gatilho: todas as OPs de Montagem do projeto encerradas.
+     Só mexe em OP "Não iniciada" (ou que o próprio automático iniciou) e nunca antes da data/hora prevista.
+     Firebase: configApontAuto = {ativo, em, por} */
+  let APAUTO=null, apAutoRodando=false;
+  const apAutoOk={ops:false,fer:false,eq:false,cfg:false};
+
+  function apDiaUtil(d){ return d.getDay()!==0 && d.getDay()!==6 && !ehFeriado(d); }
+  function apSomaUteis(base,n){
+    const d=new Date(base.getFullYear(),base.getMonth(),base.getDate());
+    while(n>0){ d.setDate(d.getDate()+1); if(apDiaUtil(d)) n--; }
+    return d;
+  }
+  function apHora(d,hhmm){ const x=new Date(d), m=jhm(hhmm); x.setHours(Math.floor(m/60),m%60,0,0); return x; }
+  function apAlex(){
+    const f=EQUIPE.find(x=>/^alex\b/i.test(String(x.nome||'').trim()));
+    return f?f.nome:'Alex';
+  }
+
+  // o que o automático tem a apontar (inclui o que ainda é futuro)
+  function apAutoPlano(){
+    const porProj={};
+    OPS.forEach(o=>{ const p=String(o.projeto||'').trim(); if(p) (porProj[p]=porProj[p]||[]).push(o); });
+    const plano=[];
+    Object.keys(porProj).forEach(p=>{
+      const ops=porProj[p], mont=ops.filter(o=>o.atividade==='Montagem');
+      if(!mont.length || !mont.every(o=>stOp(o)==='encerrada'&&o.fim&&o.fim.em)) return;
+      const fimM=mont.map(o=>o.fim.em).sort().pop();
+      const iniM=mont.map(o=>(o.inicio&&o.inicio.em)||o.fim.em).sort()[0];
+      const base=new Date(fimM);
+      const dExp=apSomaUteis(base,1), dExt=apSomaUteis(base,5), dExtFim=apSomaUteis(dExt,27);
+      const add=(atividade,ini,fim,func)=>ops.filter(o=>o.atividade===atividade).forEach(o=>{
+        const nova=stOp(o)==='nao';
+        const aberta=stOp(o)==='parcial'&&o.inicio&&o.inicio.auto;   // iniciada pelo automático: falta encerrar
+        if(nova||aberta) plano.push({o,atividade,ini,fim,func,aberta,montagem:base});
+      });
+      add('Pintura',new Date(iniM),base,'');
+      add('Expedição',apHora(dExp,'08:00'),apHora(dExp,'12:00'),apAlex());
+      add('Montagem externa',apHora(dExt,JORNADA_PADRAO.ini),apHora(dExtFim,JORNADA_PADRAO.fim),'');
+    });
+    return plano.sort((a,b)=>a.ini-b.ini);
+  }
+
+  // grava só o que já venceu; a transação impede apontar duas vezes com vários computadores abertos
+  function apAutoRodar(){
+    if(apAutoRodando || !(APAUTO&&APAUTO.ativo) || !Object.values(apAutoOk).every(Boolean)) return;
+    const agora=new Date(), por=usuarioAtual();
+    const devidos=apAutoPlano().filter(i=>(i.aberta?i.fim:i.ini)<=agora);
+    if(!devidos.length) return;
+    apAutoRodando=true;
+    Promise.all(devidos.map(i=>db.ref('ops/'+i.o.id).transaction(cur=>{
+      if(cur===null) return cur;
+      const st=stOp(cur);
+      if(i.aberta ? !(st==='parcial'&&cur.inicio&&cur.inicio.auto) : st!=='nao') return;   // alguém já apontou
+      const funcs=i.func?[i.func]:[];
+      if(!i.aberta) cur.inicio={funcs,func:i.func,em:i.ini.toISOString(),por,fora:false,auto:true};
+      cur.status='parcial';
+      if(i.fim<=agora){
+        const fimISO=i.fim.toISOString();
+        cur.status='encerrada';
+        cur.fim={funcs,func:i.func,em:fimISO,por,fora:false,auto:true};
+        const min=tempoTrabalhado(cur.inicio.em,fimISO,cur.jornada);
+        cur.tempoMin=min; cur.tempoNormalMin=min; cur.tempoExtraMin=0; cur.tempoPausaMin=0;
+      }
+      cur.apontadoAuto={por,em:agora.toISOString(),motivo:'Montagem encerrada'};
+      return cur;
+    },undefined,false)))
+      .then(r=>{ const n=r.filter(x=>x.committed).length; if(n) toast('Apontamento automático: '+n+' OP(s) atualizada(s)'); })
+      .catch(e=>toast('Erro no apontamento automático: '+e.message))
+      .then(()=>{ apAutoRodando=false; });
+  }
+  setInterval(apAutoRodar,60000);
+
+  function apAutoBotao(){
+    const on=!!(APAUTO&&APAUTO.ativo);
+    return `<button type="button" class="apa-btn" role="switch" aria-checked="${on}" onclick="apAutoAlternar()"
+      title="Ao encerrar a Montagem, aponta Pintura, Expedição e Montagem externa">Apontamento automático<i></i></button>`;
+  }
+  function apAutoGravar(ativo){
+    const cfg={...(APAUTO||{}),ativo,em:new Date().toISOString(),por:usuarioAtual()};
+    if(ativo) cfg.confirmado=true;
+    db.ref('configApontAuto').set(cfg)
+      .then(()=>toast('Apontamento automático '+(ativo?'ligado':'desligado')))
+      .catch(e=>toast('Erro: '+e.message));
+  }
+  function apAutoAlternar(){
+    if(!Object.values(apAutoOk).every(Boolean)){ toast('Aguarde o carregamento dos dados'); return; }
+    if(APAUTO&&APAUTO.ativo){ apAutoGravar(false); return; }
+    if(APAUTO&&APAUTO.confirmado){ apAutoGravar(true); return; }
+    apAutoLista();   // primeira vez: mostra a lista antes de ligar
+  }
+  function apAutoLista(){
+    const plano=apAutoPlano(), agora=new Date();
+    const dt=d=>d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const nAgora=plano.filter(i=>i.ini<=agora).length;
+    const linhas=plano.map(i=>`<tr><td><b>${escHtml(i.o.numero||'')}</b></td><td>${escHtml(i.o.projeto||'')}</td>
+      <td>${escHtml(i.atividade)}</td><td>${dt(i.ini)}</td><td>${dt(i.fim)}</td><td>${escHtml(i.func||'—')}</td>
+      <td>${i.ini>agora?'Na data':i.fim>agora?'Inicia agora':'Agora'}</td></tr>`).join('');
+    abrirModal('Ligar apontamento automático',
+      plano.length?`<p style="margin-bottom:10px"><b>${plano.length}</b> OP(s) serão apontadas: <b>${nAgora}</b> já ao confirmar e <b>${plano.length-nAgora}</b> quando a data chegar.</p>
+        <div class="apa-tab"><table><thead><tr><th>OP</th><th>Projeto</th><th>Atividade</th><th>Início</th><th>Término</th><th>Funcionário</th><th>Quando</th></tr></thead><tbody>${linhas}</tbody></table></div>`
+      :'<p class="aviso">Nenhuma OP pendente agora. As próximas montagens encerradas serão apontadas automaticamente.</p>',
+      `<button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" onclick="apAutoConfirmar()">Confirmar e ligar</button>`);
+    document.getElementById('modalOv').classList.add('cf-big');
+  }
+  function apAutoConfirmar(){ fecharModal(); apAutoGravar(true); }
+  Object.assign(window,{apAutoAlternar,apAutoConfirmar});
 
 
 /* ================= CADASTRO DE MÓDULOS (móveis) ================= */
@@ -19687,6 +20229,7 @@ const HM_ICONS={
  'Solicitação Armazém (SA)':'<path class=a d="M3 10l9-6 9 6v10H3z"/><path class=b d="M8 20v-6h8v6"/><path class=c d="M8 17h8"/>',
  'Solicitação de Compras (SC)':'<path class=a d="M3 4h2.5l2 11h10l2-8H7"/><circle class=c cx=9.5 cy=19 r=1.4 /><circle class=c cx=16.5 cy=19 r=1.4 />',
  'Solicitação de Acessórios (ACE)':'<path class=a d="M12 3l7 4v8l-7 4-7-4V7z"/><circle class=c cx=12 cy=11 r=2.8 />',
+ 'Solicitações de lâmina':'<path class=b d="M4 5h16v14H4zM4 10h16M4 14h16"/>',
  'Solicitações de fita':'<circle class=a cx=11 cy=11 r=7.5 /><circle class=c cx=11 cy=11 r=2.5 /><path class=b d="M17 17l4 3h-6"/>',
  'Histórico de simulações de fita':'<circle class=a cx=10 cy=10 r=6.5 /><circle class=c cx=10 cy=10 r=2 /><circle class=b cx=17.5 cy=17.5 r=4.5 /><path class=a d="M17.5 15.2v2.4l1.5 1"/>',
  'Simulação de Estoque':'<path class=a stroke-dasharray="3 2.5" d="M12 3l8 4v10l-8 4-8-4V7z"/><path class=b d="M4 7l8 4 8-4M12 11v10"/>',
