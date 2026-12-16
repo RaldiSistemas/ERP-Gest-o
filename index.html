@@ -4486,6 +4486,143 @@
   .dpp-secph span{ font-size:9px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
 
 
+
+  /* ================= Solicitação de Estofados (PCP) ================= */
+  .esx{ --roxo:#7a4fa3; --roxo-2:#5e3a86; --ok:#2f8f46; --pend:#c0392b; }
+  @keyframes esxUp{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+  @keyframes esxGrow{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+  @keyframes esxRing{ from{ stroke-dashoffset:var(--circ); } }
+
+  /* cabeçalho */
+  .esx-hero{ position:relative; overflow:hidden; display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:20px 24px; margin-bottom:18px;
+    border-radius:20px; border:1px solid color-mix(in srgb,var(--roxo) 22%,#fff);
+    background:linear-gradient(115deg,#fff 0%,#fff 38%,color-mix(in srgb,var(--roxo) 11%,#fff) 100%);
+    box-shadow:0 1px 2px rgba(75,75,85,.06),0 14px 34px -20px color-mix(in srgb,var(--roxo) 70%,transparent); animation:esxUp .45s cubic-bezier(.2,.7,.2,1) both; }
+  .esx-hero::before{ content:""; position:absolute; right:-70px; top:-90px; width:260px; height:260px; border-radius:50%;
+    background:radial-gradient(circle,color-mix(in srgb,var(--roxo) 24%,transparent) 0%,transparent 68%); pointer-events:none; }
+  .esx-hero::after{ content:""; position:absolute; right:150px; bottom:-60px; width:150px; height:150px; border-radius:50%;
+    background:radial-gradient(circle,color-mix(in srgb,var(--vermelho) 12%,transparent) 0%,transparent 70%); pointer-events:none; }
+  .esx-hero-ic{ position:relative; z-index:1; flex:0 0 58px; width:58px; height:58px; border-radius:17px; display:grid; place-items:center; color:#fff;
+    background:linear-gradient(140deg,#9468bf 0%,var(--roxo) 45%,var(--roxo-2) 100%);
+    box-shadow:0 10px 22px -10px var(--roxo),inset 0 1px 0 rgba(255,255,255,.35); }
+  .esx-hero-ic svg{ width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .esx-hero-tx{ position:relative; z-index:1; flex:1; min-width:220px; }
+  .esx-hero-tx h1{ font-family:'Poppins',sans-serif; font-size:24px; font-weight:700; letter-spacing:-.02em; color:var(--texto); line-height:1.15; }
+  .esx-hero-tx p{ font-size:13px; color:var(--muted); margin-top:5px; }
+  .esx-hero-tx p b{ color:var(--texto); }
+  .esx-hero .seg2{ position:relative; z-index:1; }
+
+  /* KPIs */
+  .esx-kpis{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+  .esx-kpi{ font:inherit; text-align:left; position:relative; display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:14px; align-items:center;
+    padding:16px 18px; border-radius:18px; background:var(--surface); border:1px solid var(--linha); color:var(--texto);
+    box-shadow:0 1px 3px rgba(75,75,85,.06); overflow:hidden; animation:esxUp .5s cubic-bezier(.2,.7,.2,1) both; }
+  .esx-kpi:nth-child(2){ animation-delay:.05s } .esx-kpi:nth-child(3){ animation-delay:.1s } .esx-kpi:nth-child(4){ animation-delay:.15s }
+  .esx-kpi::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c); }
+  button.esx-kpi{ cursor:pointer; transition:transform .14s, box-shadow .14s, background .14s; }
+  button.esx-kpi:hover{ transform:translateY(-2px); box-shadow:0 12px 24px -14px color-mix(in srgb,var(--c) 70%,transparent); }
+  button.esx-kpi.ativo{ background:color-mix(in srgb,var(--c) 8%,#fff); border-color:var(--c); box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 16%,transparent); }
+  .esx-kpi-ic{ grid-row:1/3; width:44px; height:44px; border-radius:13px; display:grid; place-items:center; color:var(--c);
+    background:color-mix(in srgb,var(--c) 12%,#fff); border:1px solid color-mix(in srgb,var(--c) 26%,#fff); }
+  .esx-kpi-ic svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .esx-kpi-n{ font-family:'Poppins',sans-serif; font-weight:700; font-size:30px; line-height:1; letter-spacing:-.03em; align-self:end; }
+  .esx-kpi-l{ font-size:12.5px; font-weight:600; color:var(--muted); align-self:start; margin-top:3px; }
+  .esx-kpi.anel{ --c:var(--roxo); }
+  .esx-ring{ grid-row:1/3; position:relative; width:56px; height:56px; }
+  .esx-ring svg{ width:56px; height:56px; transform:rotate(-90deg); }
+  .esx-ring circle{ fill:none; stroke-width:6; }
+  .esx-ring .bg{ stroke:#e9e7f0; }
+  .esx-ring .fg{ stroke:var(--ok); stroke-linecap:round; stroke-dasharray:var(--circ); stroke-dashoffset:var(--off); animation:esxRing .9s cubic-bezier(.2,.7,.2,1) .2s both; }
+  .esx-ring i{ position:absolute; inset:0; display:grid; place-items:center; font-style:normal; font-size:11.5px; font-weight:800; color:var(--texto); }
+
+  /* barra de filtros */
+  .esx-tools{ display:flex; align-items:center; gap:10px 12px; flex-wrap:wrap; margin-bottom:16px; }
+  .esx-busca{ position:relative; flex:1; min-width:240px; }
+  .esx-busca svg{ position:absolute; left:13px; top:50%; transform:translateY(-50%); width:17px; height:17px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; pointer-events:none; }
+  .esx-busca input{ width:100%; font:inherit; font-size:14px; padding:11px 14px 11px 40px; border:1px solid var(--linha); border-radius:13px; background:var(--surface); color:var(--texto);
+    box-shadow:0 1px 2px rgba(75,75,85,.04); transition:border-color .15s, box-shadow .15s; }
+  .esx-busca input:focus{ outline:none; border-color:var(--roxo); box-shadow:0 0 0 3px color-mix(in srgb,var(--roxo) 16%,transparent); }
+  .esx-chips{ display:flex; gap:7px; flex-wrap:wrap; }
+  .esx-chip{ font:inherit; font-size:12.5px; font-weight:700; padding:8px 14px; border-radius:999px; cursor:pointer; color:var(--c,var(--muted)); background:var(--surface);
+    border:1px solid color-mix(in srgb,var(--c,#8a8a92) 36%,#fff); transition:.14s; }
+  .esx-chip:hover{ background:color-mix(in srgb,var(--c,#8a8a92) 8%,#fff); }
+  .esx-chip.on{ background:var(--c,var(--texto)); border-color:var(--c,var(--texto)); color:#fff; box-shadow:0 6px 14px -8px var(--c,var(--texto)); }
+  .esx-prio{ display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; cursor:pointer; color:var(--texto); padding:8px 12px; border-radius:12px; background:var(--surface); border:1px solid var(--linha); }
+  .esx-prio input{ accent-color:var(--vermelho); }
+
+  /* cartões por cliente */
+  .esx-grupos{ display:flex; flex-direction:column; gap:16px; }
+  .esx-card{ background:var(--surface); border:1px solid var(--linha); border-radius:20px; overflow:hidden; box-shadow:0 1px 3px rgba(75,75,85,.06),0 16px 30px -24px rgba(75,75,85,.4);
+    animation:esxUp .5s cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i,0) * 45ms); --c:var(--roxo); }
+  .esx-card.done{ --c:var(--ok); }
+  .esx-card-h{ display:flex; align-items:center; gap:14px 16px; flex-wrap:wrap; padding:16px 20px; border-bottom:1px solid var(--linha);
+    background:linear-gradient(100deg,color-mix(in srgb,var(--c) 9%,#fff),#fff 70%); }
+  .esx-av{ flex:0 0 44px; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-family:'Poppins',sans-serif; font-weight:700; font-size:15px; color:#fff;
+    background:linear-gradient(140deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c)); box-shadow:0 6px 14px -8px var(--c); }
+  .esx-card.done .esx-av{ font-size:0; } .esx-card.done .esx-av::after{ content:""; width:20px; height:20px; background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+  .esx-who{ flex:1; min-width:200px; }
+  .esx-who h3{ font-size:16px; font-weight:700; color:var(--texto); line-height:1.25; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .esx-who p{ font-size:12.5px; color:var(--muted); margin-top:3px; display:flex; flex-wrap:wrap; gap:3px 8px; }
+  .esx-who p span+span::before{ content:"·"; margin-right:8px; color:#b3b2aa; }
+  .esx-badge{ font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:6px; color:var(--ok); background:color-mix(in srgb,var(--ok) 12%,#fff); border:1px solid color-mix(in srgb,var(--ok) 30%,#fff); }
+  .esx-prog{ min-width:170px; }
+  .esx-bar{ height:8px; border-radius:99px; background:#e9e7f0; overflow:hidden; }
+  .esx-bar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c)); transform-origin:left; animation:esxGrow .8s cubic-bezier(.2,.7,.2,1) .15s both; }
+  .esx-prog span{ display:block; font-size:12px; font-weight:600; color:var(--muted); margin-top:5px; }
+  .esx-prog span b{ color:var(--texto); }
+  .esx-card-h .btn{ background:var(--surface); white-space:nowrap; }
+  .esx-card-h .btn:hover{ border-color:var(--ok); color:var(--ok); background:color-mix(in srgb,var(--ok) 7%,#fff); }
+
+  /* linhas de item */
+  .esx-row{ display:grid; grid-template-columns:62px minmax(0,1fr) 92px 250px 34px; align-items:center; gap:14px; padding:12px 20px; border-top:1px solid var(--linha); transition:background .12s; }
+  .esx-row:first-child{ border-top:0; }
+  .esx-row:hover{ background:#faf9f6; }
+  .esx-row.sol .esx-prod{ color:var(--muted); }
+  .esx-foto{ position:relative; width:62px; height:50px; border-radius:11px; overflow:hidden; border:1px solid var(--linha); background:#f1f0ea; padding:0; cursor:zoom-in; display:grid; place-items:center; color:#b3b2aa; }
+  .esx-foto img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform .25s; }
+  .esx-foto:hover img{ transform:scale(1.08); }
+  .esx-foto.vz{ cursor:default; } .esx-foto.vz svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .esx-foto .itc-mais{ position:absolute; right:3px; bottom:3px; }
+  .esx-prod{ font-size:14px; font-weight:700; color:var(--texto); line-height:1.3; display:flex; align-items:center; gap:6px; }
+  .esx-det{ font-size:12px; color:var(--muted); margin-top:3px; display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center; }
+  .esx-cod{ font-family:ui-monospace,monospace; font-weight:700; font-size:11.5px; padding:1px 6px; border-radius:5px; background:#f1f0ea; color:var(--texto); }
+  .esx-qt{ text-align:center; font-size:12px; color:var(--muted); line-height:1.2; }
+  .esx-qt b{ display:block; font-family:'Poppins',sans-serif; font-size:19px; color:var(--texto); }
+  .esx-stc{ display:flex; flex-direction:column; gap:5px; align-items:flex-start; }
+  .esx-seg{ display:inline-flex; padding:3px; gap:2px; border-radius:12px; background:#efede8; border:1px solid var(--linha); }
+  .esx-seg button{ font:inherit; font-size:12.5px; font-weight:700; border:0; background:transparent; color:var(--muted); padding:7px 13px; border-radius:9px; cursor:pointer; display:flex; align-items:center; gap:6px; transition:.14s; white-space:nowrap; }
+  .esx-seg button:hover:not(.on){ color:var(--c); background:color-mix(in srgb,var(--c) 10%,#fff); }
+  .esx-seg button.on{ background:var(--c); color:#fff; cursor:default; box-shadow:0 5px 12px -6px var(--c); }
+  .esx-seg button svg{ width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .esx-quem{ font-size:11px; color:var(--muted); padding-left:4px; }
+  .esx-go{ border:0; background:transparent; cursor:pointer; color:var(--muted); width:32px; height:32px; border-radius:9px; display:grid; place-items:center; }
+  .esx-go:hover{ background:rgba(75,75,85,.08); color:var(--texto); }
+  .esx-go svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* lista (tabela) */
+  .esx-tbl{ background:var(--surface); border:1px solid var(--linha); border-radius:20px; overflow:hidden; box-shadow:0 1px 3px rgba(75,75,85,.06); animation:esxUp .5s both; }
+  .esx-cli{ font-size:11.5px; font-weight:800; letter-spacing:.02em; color:var(--roxo-2); margin-bottom:3px; display:flex; flex-wrap:wrap; gap:2px 6px; }
+  .esx-cli em{ font-style:normal; font-weight:600; color:var(--muted); }
+
+  .esx-vazio{ text-align:center; padding:40px 20px; color:var(--muted); font-size:14px; background:var(--surface); border:1px dashed var(--linha); border-radius:18px; }
+  .esx-empty{ text-align:center; padding:60px 24px; background:var(--surface); border:1px dashed color-mix(in srgb,var(--roxo) 40%,#fff); border-radius:22px; animation:esxUp .5s both;
+    background-image:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--roxo) 9%,transparent),transparent 60%); }
+  .esx-empty .ic{ width:74px; height:74px; margin:0 auto 18px; border-radius:22px; display:grid; place-items:center; color:#fff; background:linear-gradient(140deg,#9468bf,var(--roxo-2)); box-shadow:0 14px 26px -12px var(--roxo); }
+  .esx-empty .ic svg{ width:38px; height:38px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .esx-empty h3{ font-family:'Poppins',sans-serif; font-size:19px; margin-bottom:8px; color:var(--texto); }
+  .esx-empty p{ font-size:14px; color:var(--muted); max-width:470px; margin:0 auto 18px; line-height:1.55; }
+  .esx-passos{ display:inline-flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-bottom:20px; }
+  .esx-passos span{ font-size:12.5px; font-weight:700; padding:6px 12px; border-radius:999px; color:var(--roxo-2); background:color-mix(in srgb,var(--roxo) 10%,#fff); border:1px solid color-mix(in srgb,var(--roxo) 25%,#fff); }
+
+  @media(max-width:980px){
+    .esx-kpis{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .esx-row{ grid-template-columns:62px minmax(0,1fr) 34px; grid-template-areas:"f p g" "f q q" ". s s"; row-gap:8px; }
+    .esx-row .esx-foto{ grid-area:f; } .esx-row .esx-main{ grid-area:p; } .esx-row .esx-go{ grid-area:g; }
+    .esx-row .esx-qt{ grid-area:q; text-align:left; display:flex; align-items:baseline; gap:6px; } .esx-row .esx-qt b{ display:inline; font-size:16px; }
+    .esx-row .esx-stc{ grid-area:s; }
+  }
+  @media(max-width:560px){ .esx-kpis{ grid-template-columns:1fr 1fr; } .esx-hero{ padding:16px; } .esx-card-h{ padding:14px; } .esx-row{ padding:12px 14px; } .esx-prog{ width:100%; } }
+  @media(prefers-reduced-motion:reduce){ .esx *,.esx-hero,.esx-kpi,.esx-card{ animation:none !important; } }
 </style>
 </head>
 <body>
@@ -4642,7 +4779,7 @@
   const MODULES = [
     {id:'orc', label:'Orçamentos', icon:I.orc, tree:[ {label:'Lista de Orçamentos'}, {label:'Kanban de Orçamentos'}, {label:'Agenda'}, {label:'Cronograma de Medição'}, {label:'Dados do projeto'}, {label:'Pasta de produção'}, {label:'Mapa'} ]},
     {id:'pcp', label:'PCP', icon:I.pcp, tree:[
-      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Solicitações de fita','Solicitações de lâmina','Histórico de simulações de fita','Simulação de Estoque']},
+      {label:'Solicitações', children:['Solicitação Armazém (SA)','Solicitação de Compras (SC)','Solicitação de Acessórios (ACE)','Solicitação de Estofados','Solicitações de fita','Solicitações de lâmina','Histórico de simulações de fita','Simulação de Estoque']},
       {label:'Ordens de Produção', children:['Painel de Controle','Emissão de OP','Apontamento','Acompanhamento da Produção','Pendências de Pintura','Rendimento','Equipe Produtiva']},
       {label:'Pasta de produção', children:['Designações de Projetos','Orientações do projeto','Visualizador 3D (Dinabox)']},
       {label:'Liberação de lote', children:['Projetos liberados','Lotes agrupados']},
@@ -4781,6 +4918,7 @@
     if(mod.id==='orc' && name==='Pasta de produção') return renderPastaProd();
     if(mod.id==='orc' && name==='Mapa') return renderMapa();
     if(mod.id==='pcp' && name==='Solicitação de Acessórios (ACE)') return renderACE();
+    if(mod.id==='pcp' && name==='Solicitação de Estofados') return renderEstofados();
     if(mod.id==='est' && name==='Solicitação de Acessórios (ACE)') return renderACEEstoque();
     if(mod.id==='est' && name==='Raiz do produto') return renderRaiz();
     if(mod.id==='est' && name==='Cadastro simples (insumos)') return renderInsumos();
@@ -7352,6 +7490,12 @@
         if(!o.statusPor) delete o.statusPor; if(!o.statusEm) delete o.statusEm;
       }
       if(!ACE_CATS[o.cat]) delete o.cat;
+      // status do módulo Solicitação de Estofados: vale o que está no banco AGORA (não o da tela aberta)
+      { const es=b?b.estStatus:o.estStatus;
+        if(es==='solicitado'){ o.estStatus='solicitado';
+          const p=b?b.estStatusPor:o.estStatusPor, e2=b?b.estStatusEm:o.estStatusEm;
+          if(p) o.estStatusPor=p; else delete o.estStatusPor; if(e2) o.estStatusEm=e2; else delete o.estStatusEm; }
+        else{ delete o.estStatus; delete o.estStatusPor; delete o.estStatusEm; } }
       if(o.prio){ if(!o.prioPor){ o.prioPor=usuarioAtual(); o.prioEm=agora; } }
       else{ delete o.prio; delete o.prioPor; delete o.prioEm; }
       return o;
@@ -7548,6 +7692,7 @@
       const sc=view.scrollTop;
       if(TELA==='aces') renderACE();
       else if(TELA==='aces-est') renderACEEstoque();
+      else if(TELA==='estofados') renderEstofados();
       else if(TELA==='ace-detalhe' && aceViewId) verAce(aceViewId);
       else return;
       view.scrollTop=sc;
@@ -20398,6 +20543,7 @@ const HM_ICONS={
  'Solicitação Armazém (SA)':'<path class=a d="M3 10l9-6 9 6v10H3z"/><path class=b d="M8 20v-6h8v6"/><path class=c d="M8 17h8"/>',
  'Solicitação de Compras (SC)':'<path class=a d="M3 4h2.5l2 11h10l2-8H7"/><circle class=c cx=9.5 cy=19 r=1.4 /><circle class=c cx=16.5 cy=19 r=1.4 />',
  'Solicitação de Acessórios (ACE)':'<path class=a d="M12 3l7 4v8l-7 4-7-4V7z"/><circle class=c cx=12 cy=11 r=2.8 />',
+ 'Solicitação de Estofados':'<path class=a d="M5 11V8.5A3.5 3.5 0 018.5 5h7A3.5 3.5 0 0119 8.5V11"/><path class=b d="M3 13a2 2 0 014 0v1.5h10V13a2 2 0 014 0v5H3z"/><path class=c d="M6 18v2M18 18v2"/>',
  'Solicitações de lâmina':'<path class=b d="M4 5h16v14H4zM4 10h16M4 14h16"/>',
  'Solicitações de fita':'<circle class=a cx=11 cy=11 r=7.5 /><circle class=c cx=11 cy=11 r=2.5 /><path class=b d="M17 17l4 3h-6"/>',
  'Histórico de simulações de fita':'<circle class=a cx=10 cy=10 r=6.5 /><circle class=c cx=10 cy=10 r=2 /><circle class=b cx=17.5 cy=17.5 r=4.5 /><path class=a d="M17.5 15.2v2.4l1.5 1"/>',
@@ -22591,6 +22737,180 @@ const PP_IC={
   lapis:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   cel:'<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>'
 };
+
+/* ================= SOLICITAÇÃO DE ESTOFADOS (PCP) =================
+   Mostra todos os itens do ACE que foram categorizados como "Estofados" (aparecem sozinhos
+   assim que a solicitação é salva). Tem status PRÓPRIO, separado do status do Estoque:
+   pendente (padrão) ou solicitado.
+   Firebase:  aces/{id}/itens/{ix}/estStatus = 'solicitado'  (ausente = pendente)
+              aces/{id}/itens/{ix}/estStatusPor, estStatusEm                                   */
+const ESTOF_ST={
+  pendente:  {label:'Pendente',  cor:'#c0392b'},
+  solicitado:{label:'Solicitado',cor:'#2f8f46'}
+};
+let estofF={st:'',prio:false}, estofBusca='', estofVis='cliente';
+const ESTOF_SVG={
+  sofa:'<svg viewBox="0 0 24 24"><path d="M5 11V8.5A3.5 3.5 0 0 1 8.5 5h7A3.5 3.5 0 0 1 19 8.5V11"/><path d="M3 13a2 2 0 0 1 4 0v1.5h10V13a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></svg>',
+  total:'<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+  rel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  ok:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  lupa:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>'
+};
+
+function estofTodos(){
+  const out=[];
+  ACES.forEach(a=>aceLista(a).forEach((o,pos)=>{
+    if(catDe(o.it)!=='estofados') return;
+    const st=o.it.estStatus==='solicitado'?'solicitado':'pendente';
+    out.push({a,it:o.it,ix:o.ix,pos,st,pr:!!o.it.prio && st==='pendente'});
+  }));
+  return out;
+}
+function estofIniciais(n){
+  const p=String(n||'').trim().split(/\s+/).filter(Boolean);
+  if(!p.length) return '?';
+  return (p[0][0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();
+}
+function estofFiltrados(todos){
+  const q=(estofBusca||'').trim().toLowerCase(), t=q?q.split(/\s+/):[];
+  return todos.filter(o=>{
+    if(estofF.st && o.st!==estofF.st) return false;
+    if(estofF.prio && !o.pr) return false;
+    if(!t.length) return true;
+    const txt=[o.a.cliente,o.a.ambiente,o.a.numero,o.a.lote,o.a.consultor].concat(ACE_COLS.filter(c=>!c.foto).map(c=>o.it[c.k])).filter(Boolean).join(' ').toLowerCase();
+    return t.every(x=>txt.includes(x));
+  });
+}
+function estofSegHtml(o){
+  const mk=(k)=>{ const s=ESTOF_ST[k], on=o.st===k;
+    return `<button type="button" class="${on?'on':''}" style="--c:${s.cor}" ${on?'disabled':`onclick="estofSet('${escHtml(o.a.id)}',['${escHtml(o.ix)}'],'${k}')"`}>${on&&k==='solicitado'?ESTOF_SVG.ok:''}${s.label}</button>`; };
+  const quem=(o.st==='solicitado' && o.it.estStatusEm)
+    ? `<div class="esx-quem">por ${escHtml(String(o.it.estStatusPor||'').split('@')[0]||'—')} · ${fmtDataHora(o.it.estStatusEm)}</div>` : '';
+  return `<div class="esx-stc"><div class="esx-seg">${mk('pendente')}${mk('solicitado')}</div>${quem}</div>`;
+}
+function estofLinha(o,plano){
+  const a=o.a, it=o.it;
+  const det=['local','dimensao','cor','pux'].map(k=>(it[k]||'').toString().trim()).filter(Boolean);
+  const fotos=aceFotosDe(it), f0=fotos[0];
+  const foto=f0
+    ? `<button type="button" class="esx-foto" title="Ampliar foto" onclick="aceFotoAbrir('${escHtml(a.id)}',${o.pos})"><img src="${aceUrl(desigThumb(f0))}" alt="" loading="lazy">${aceMaisBadge(it)}</button>`
+    : `<span class="esx-foto vz" title="Sem foto">${ESTOF_SVG.img}</span>`;
+  const cli=plano?`<div class="esx-cli">${escHtml(a.cliente)||'(sem cliente)'}<em>${escHtml(a.ambiente)}${a.numero?' · '+escHtml(a.numero):''}</em></div>`:'';
+  return `<div class="esx-row ${o.st==='solicitado'?'sol':''}">
+    ${foto}
+    <div class="esx-main">${cli}<div class="esx-prod">${o.pr?`<span title="Prioridade">${ALERTA_SVG}</span>`:''}${escHtml(it.produto)||'(sem descrição)'}</div>
+      <div class="esx-det">${(it.codigo||'').toString().trim()?`<span class="esx-cod">${escHtml(it.codigo)}</span>`:''}${det.map(escHtml).join(' · ')}</div></div>
+    <div class="esx-qt"><b>${escHtml(it.qtde)||'—'}</b>${escHtml(it.unidade)||'un'}</div>
+    ${estofSegHtml(o)}
+    <button type="button" class="esx-go" title="Abrir solicitação (ACE)" onclick="verAce('${escHtml(a.id)}','pcp')">${EYE_SVG}</button>
+  </div>`;
+}
+function estofListaHtml(){
+  const todos=estofTodos(), l=estofFiltrados(todos);
+  if(!l.length) return '<div class="esx-vazio">Nenhum item com esses filtros.</div>';
+  const cmpNome=(x,y)=>String(x||'').localeCompare(String(y||''),'pt-BR');
+  if(estofVis==='lista'){
+    l.sort((x,y)=>(y.pr-x.pr)||((x.st==='solicitado')-(y.st==='solicitado'))||cmpNome(x.a.cliente,y.a.cliente)||cmpNome(x.a.ambiente,y.a.ambiente)||(x.pos-y.pos));
+    return `<div class="esx-tbl">${l.map(o=>estofLinha(o,true)).join('')}</div>`;
+  }
+  // por cliente / solicitação: cada cartão é uma solicitação (cliente + ambiente)
+  const tot={};
+  todos.forEach(o=>{ const g=tot[o.a.id]||(tot[o.a.id]={n:0,sol:0}); g.n++; if(o.st==='solicitado') g.sol++; });
+  const grupos=[], mapa={};
+  l.forEach(o=>{ let g=mapa[o.a.id]; if(!g){ g=mapa[o.a.id]={a:o.a,itens:[]}; grupos.push(g); } g.itens.push(o); });
+  grupos.forEach(g=>{ g.itens.sort((x,y)=>(y.pr-x.pr)||((x.st==='solicitado')-(y.st==='solicitado'))||(x.pos-y.pos)); g.t=tot[g.a.id]; g.prio=g.itens.some(o=>o.pr); g.feito=g.t.sol===g.t.n; });
+  grupos.sort((x,y)=>(y.prio-x.prio)||(x.feito-y.feito)||cmpNome(x.a.cliente,y.a.cliente)||cmpNome(x.a.ambiente,y.a.ambiente));
+  return `<div class="esx-grupos">${grupos.map((g,i)=>{
+    const a=g.a, pend=g.t.n-g.t.sol, pct=g.t.n?Math.round(g.t.sol/g.t.n*100):0;
+    const meta=[a.ambiente,a.numero,a.lote?'Lote '+a.lote:'',a.consultor,a.data?fmtData(a.data):''].filter(Boolean).map(x=>`<span>${escHtml(x)}</span>`).join('');
+    return `<section class="esx-card ${g.feito?'done':''}" style="--i:${Math.min(i,10)}">
+      <header class="esx-card-h">
+        <div class="esx-av">${escHtml(estofIniciais(a.cliente))}</div>
+        <div class="esx-who"><h3>${g.prio?ALERTA_SVG:''}${escHtml(a.cliente)||'(sem cliente)'}${g.feito?'<span class="esx-badge">Tudo solicitado</span>':''}</h3><p>${meta}</p></div>
+        <div class="esx-prog"><div class="esx-bar"><i style="width:${pct}%"></i></div><span><b>${g.t.sol}/${g.t.n}</b> solicitado${g.t.sol===1?'':'s'}${pend?` · ${pend} pendente${pend===1?'':'s'}`:''}</span></div>
+        ${pend?`<button type="button" class="btn btn-ghost btn-sm" onclick="estofSetTodos('${escHtml(a.id)}')">Solicitar todos</button>`:''}
+      </header>
+      <div class="esx-items">${g.itens.map(o=>estofLinha(o,false)).join('')}</div>
+    </section>`; }).join('')}</div>`;
+}
+function estofAtualizarLista(){ const b=document.getElementById('estofLista'); if(b) b.innerHTML=estofListaHtml(); }
+
+function renderEstofados(){
+  TELA='estofados';
+  const todos=estofTodos(), n=todos.length;
+  const sol=todos.filter(o=>o.st==='solicitado').length, pend=n-sol, pct=n?Math.round(sol/n*100):0;
+  const nCli=new Set(todos.map(o=>String(o.a.cliente||'').trim().toLowerCase())).size;
+  const prio=todos.filter(o=>o.pr).length;
+  if(!n){
+    view.innerHTML=`<div class="page page-wide esx">
+      <div class="esx-hero"><div class="esx-hero-ic">${ESTOF_SVG.sofa}</div>
+        <div class="esx-hero-tx"><h1>Solicitação de Estofados</h1><p>Itens categorizados como <b>Estofados</b> no ACE</p></div></div>
+      <div class="esx-empty"><div class="ic">${ESTOF_SVG.sofa}</div>
+        <h3>Nenhum estofado categorizado ainda</h3>
+        <p>Assim que você categorizar itens como <b>Estofados</b> e salvar a solicitação, eles aparecem aqui automaticamente.</p>
+        <div class="esx-passos"><span>1 · Solicitação de Acessórios (ACE)</span><span>2 · Categorizar</span><span>3 · Estofados</span><span>4 · Salvar</span></div><br>
+        <button type="button" class="btn btn-primary" onclick="selectLeaf('Solicitação de Acessórios (ACE)')">Ir para o ACE</button></div>
+    </div>`;
+    return;
+  }
+  const circ=2*Math.PI*24, off=circ*(1-pct/100);
+  const kpi=(cor,num,label,ico,on,ativo)=>`<button type="button" class="esx-kpi${ativo?' ativo':''}" style="--c:${cor}" onclick="${on}">
+      <span class="esx-kpi-ic">${ico}</span><span class="esx-kpi-n">${num}</span><span class="esx-kpi-l">${label}</span></button>`;
+  const chip=(k,t,c,cor)=>`<button type="button" class="esx-chip ${estofF.st===k?'on':''}" ${cor?`style="--c:${cor}"`:''} onclick="estofFiltroSt('${k}')">${t} · ${c}</button>`;
+  view.innerHTML=`<div class="page page-wide esx">
+    <div class="esx-hero">
+      <div class="esx-hero-ic">${ESTOF_SVG.sofa}</div>
+      <div class="esx-hero-tx"><h1>Solicitação de Estofados</h1>
+        <p><b>${n}</b> item(ns) de <b>${nCli}</b> cliente(s) · <b>${pend}</b> aguardando pedido${prio?` · <b>${prio}</b> com prioridade`:''}</p></div>
+      <div class="seg2">
+        <button class="${estofVis==='cliente'?'on':''}" onclick="estofVis='cliente';renderEstofados()">Por cliente</button>
+        <button class="${estofVis==='lista'?'on':''}" onclick="estofVis='lista';renderEstofados()">Lista</button></div>
+    </div>
+    <div class="esx-kpis">
+      ${kpi('#7a4fa3',n,'Itens de estofado',ESTOF_SVG.total,"estofF.st='';renderEstofados()",!estofF.st)}
+      ${kpi(ESTOF_ST.pendente.cor,pend,'Pendentes',ESTOF_SVG.rel,"estofFiltroSt('pendente')",estofF.st==='pendente')}
+      ${kpi(ESTOF_ST.solicitado.cor,sol,'Solicitados',ESTOF_SVG.ok,"estofFiltroSt('solicitado')",estofF.st==='solicitado')}
+      <div class="esx-kpi anel"><div class="esx-ring" style="--circ:${circ.toFixed(2)};--off:${off.toFixed(2)}"><svg viewBox="0 0 56 56"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><i>${pct}%</i></div>
+        <span class="esx-kpi-n">${sol}<span style="font-size:15px;color:var(--muted);font-weight:600"> / ${n}</span></span><span class="esx-kpi-l">Progresso dos pedidos</span></div>
+    </div>
+    <div class="esx-tools">
+      <div class="esx-busca">${ESTOF_SVG.lupa}<input id="buscaAceEstof" value="${escHtml(estofBusca).replace(/"/g,'&quot;')}" placeholder="Buscar por cliente, ambiente, código, produto, cor, local..." autocomplete="off"
+        oninput="estofBusca=this.value; estofAtualizarLista()"></div>
+      <div class="esx-chips">${chip('','Todos',n,'')}${chip('pendente','Pendentes',pend,ESTOF_ST.pendente.cor)}${chip('solicitado','Solicitados',sol,ESTOF_ST.solicitado.cor)}</div>
+      <label class="esx-prio"><input type="checkbox" ${estofF.prio?'checked':''} onchange="estofF.prio=this.checked; renderEstofados()">${ALERTA_SVG}Só prioridade</label>
+    </div>
+    <div id="estofLista">${estofListaHtml()}</div>
+  </div>`;
+}
+function estofFiltroSt(k){ estofF.st=(estofF.st===k?'':k); renderEstofados(); }
+
+/* ---------- gravações ---------- */
+function estofSet(aid,ixs,st){
+  const a=ACES.find(x=>x.id===aid); if(!a||!ESTOF_ST[st]) return;
+  const quem=usuarioAtual(), quando=new Date().toISOString(), alvo=new Set((ixs||[]).map(String)), upd={}; let n=0;
+  aceLista(a).forEach(o=>{
+    if(!alvo.has(String(o.ix)) || catDe(o.it)!=='estofados') return;
+    const atual=o.it.estStatus==='solicitado'?'solicitado':'pendente';
+    if(atual===st) return;
+    n++;
+    const base='aces/'+aid+'/itens/'+o.ix;
+    upd[base+'/estStatus']   = st==='solicitado' ? 'solicitado' : null;   // pendente = sem o campo
+    upd[base+'/estStatusPor']= st==='solicitado' ? quem : null;
+    upd[base+'/estStatusEm'] = st==='solicitado' ? quando : null;
+  });
+  if(!n){ toast('Nada a alterar'); return; }
+  db.ref().update(upd)
+    .then(()=>toast(n===1?'Estofado: '+ESTOF_ST[st].label:n+' itens: '+ESTOF_ST[st].label))
+    .catch(e=>toast('Erro: '+e.message));
+}
+function estofSetTodos(aid){
+  const a=ACES.find(x=>x.id===aid); if(!a) return;
+  const ixs=aceLista(a).filter(o=>catDe(o.it)==='estofados' && o.it.estStatus!=='solicitado').map(o=>o.ix);
+  if(!ixs.length){ toast('Tudo já foi solicitado'); return; }
+  if(!confirm(`Marcar ${ixs.length} estofado(s) de "${a.cliente||'cliente'}" como SOLICITADO?`)) return;
+  estofSet(aid,ixs,'solicitado');
+}
 </script>
 </body>
 </html>
