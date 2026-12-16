@@ -17873,6 +17873,7 @@
                  ? (o.projetosLote||[]).map(r=>escHtml(r.projeto)+(r.cliente?' ('+escHtml(r.cliente)+')':'')).join(', ')
                  : (o.projetosLote||[]).map(r=>[r.cliente,r.ambiente].filter(Boolean).map(escHtml).join(' · ')).join(' | '))
               : '—'}</b></div>
+          ${dirApontHtml(o)}
           <div class="ai wide"><span>Jornada</span><b>${fmtJornada(o.jornada)}</b></div>
         </div>
 
@@ -20740,6 +20741,54 @@ function desigFiltra(l){
 }
 
 /* ---- A PASTINHA ---- */
+/* ---- caminho da pasta do projeto no servidor ---- */
+// ops/{id}/pastas/{projeto} = {c,em,por} : gravado em todas as OPs do projeto
+const DIR_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#f2b632" d="M3 5h6l2 2h10v12H3z"/><path fill="#ffd66b" d="M3 9h18v10H3z"/></svg>';
+function dirAttr(v){ return String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function dirOps(p){
+  const k=desigKey(p);
+  return OPS.filter(o=>desigKey(o.projeto)===k||Object.values(o.projetosLote||{}).some(r=>r&&desigKey(r.projeto)===k));
+}
+function dirCaminho(p){
+  const k=desigKey(p); let m=null;
+  dirOps(p).forEach(o=>{ const d=o.pastas&&o.pastas[k]; if(d&&d.c&&(!m||String(d.em)>String(m.em))) m=d; });
+  return m?m.c:'';
+}
+function dirAbrir(p){
+  const c=dirCaminho(p); if(!c) return;
+  if(navigator.clipboard) navigator.clipboard.writeText(c).catch(()=>{});
+  if(!/Windows/i.test(navigator.userAgent)){ toast('Caminho copiado'); return; }
+  toast('Abrindo a pasta… (caminho também copiado)');
+  location.href='raldipasta:'+encodeURIComponent(c);
+}
+function dirEditar(p){
+  abrirModal('Caminho da pasta · Projeto '+escHtml(p),
+    `<input class="search" id="dirIn" style="width:100%;max-width:none" placeholder="\\\\servidor\\Produção 2026\\Cliente\\Ambiente" value="${dirAttr(dirCaminho(p))}">
+     <p class="fld-hint" style="margin-top:8px">No Explorador de Arquivos, clique na barra de endereço da pasta, copie e cole aqui. Deixe em branco para remover.</p>`,
+    `<button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button><button class="btn btn-primary" data-p="${dirAttr(p)}" onclick="dirSalvar(this.dataset.p)">Salvar</button>`);
+}
+function dirSalvar(p){
+  const c=document.getElementById('dirIn').value.trim().replace(/^"+|"+$/g,'').trim();
+  if(c&&(!/^\\\\[^\\]+\\[^\\]/.test(c)||/["<>|*?]/.test(c))){ toast('Use um caminho de rede, ex.: \\\\servidor\\pasta'); return; }
+  const ops=dirOps(p); if(!ops.length){ toast('Este projeto ainda não tem OP'); return; }
+  const k=desigKey(p), v=c?{c,em:new Date().toISOString(),por:usuarioAtual()}:null, up={};
+  ops.forEach(o=>{ up[o.id+'/pastas/'+k]=v; });
+  db.ref('ops').update(up).then(()=>{ fecharModal(); toast(c?'Caminho salvo':'Caminho removido'); })
+    .catch(e=>toast('Erro: '+e.message));
+}
+function dirApontHtml(o){
+  let ps=[...new Set(Object.values(o.projetosLote||{}).map(r=>String((r&&r.projeto)||'').trim()).filter(Boolean))];
+  if(!ps.length) ps=[String(o.projeto||'').trim()].filter(Boolean);
+  if(!ps.length) return '';
+  return `<div class="ai wide"><span>Pasta no servidor</span>${ps.map(p=>{ const c=dirCaminho(p), a=dirAttr(p);
+    return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+      ${ps.length>1?`<b>${escHtml(p)}</b>`:''}
+      ${c?`<button type="button" class="btn btn-ghost btn-sm dir-abrir" data-p="${a}" title="Abrir pasta">${DIR_SVG}</button><b style="word-break:break-all;flex:1">${escHtml(c)}</b>`:''}
+      <button type="button" class="btn btn-ghost btn-sm" data-p="${a}" onclick="dirEditar(this.dataset.p)">${c?'Alterar':'+ Adicionar caminho'}</button></div>`; }).join('')}</div>`;
+}
+// captura: abre a pasta sem abrir a ficha do projeto junto
+document.addEventListener('click',e=>{ const b=e.target.closest('.dir-abrir'); if(!b) return; e.preventDefault(); e.stopPropagation(); dirAbrir(b.dataset.p); },true);
+
 function pastaHtml(f,o){
   o=o||{}; const S=DS_ST[f.status]||DS_ST.nao, nx=desigAnexos(f.projeto).length;
   return `<div class="pst-wrap"><div class="pst${o.plain?' plain':''}" ${o.plain?'':`data-p="${escHtml(f.projeto)}" draggable="${o.drag===false?'false':'true'}"`} style="--c:${S.c}" title="${escHtml(S.t)}">
@@ -20762,6 +20811,7 @@ function pastaHtml(f,o){
     <span class="pst-st${S.oco?' oco':''}${S.anim?' rodando':''}">${dsSvg(S.i)}</span>
     ${o.plain?'':'<button type="button" class="pst-mn" title="Opções" aria-label="Opções da pasta">⋯</button>'}
     <span class="pst-anx${nx?' on':''}">📎 ${nx}</span>
+    ${dirCaminho(f.projeto)?`<button type="button" class="dir-abrir" data-p="${dirAttr(f.projeto)}" title="Abrir pasta no servidor" style="position:absolute;z-index:4;right:-1.5cqw;bottom:-1.5cqw;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #ccc;border-radius:50%;background:#fff;cursor:pointer">${DIR_SVG}</button>`:''}
   </div></div>`;
 }
 
@@ -20882,7 +20932,8 @@ function desigAbrirPasta(p){
           <dt>Medição</dt><dd>${escHtml(desigDataBR(f.medicao))}</dd>
           <dt>Telefone</dt><dd>${escHtml(f.telefone||'—')}</dd>
           <dt>Local</dt><dd>${escHtml(f.local||'—')}</dd>
-          <dt>Gaveta</dt><dd>${f.func?escHtml(f.func):'— (aguardando designação)'}</dd></dl>
+          <dt>Gaveta</dt><dd>${f.func?escHtml(f.func):'— (aguardando designação)'}</dd>
+          ${dirCaminho(p)?`<dt>Pasta</dt><dd><button type="button" class="btn btn-ghost btn-sm dir-abrir" data-p="${dirAttr(p)}" title="${dirAttr(dirCaminho(p))}">${DIR_SVG} Abrir pasta</button></dd>`:''}</dl>
         <button class="btn btn-primary" ${f.opId?'':'disabled title="OP ainda não emitida"'} onclick="desigAbrirApont('${escHtml(f.opId||'')}')">Abrir apontamento</button>
         ${f.opId?'':'<span class="dsm-vz" style="margin-left:8px">OP de “'+ATIV_LIB+'” ainda não emitida</span>'}
         <div class="dsm-h">Fotos e PDFs</div>
