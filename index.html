@@ -7658,6 +7658,7 @@
       else if(TELA==='apont-op'&&apontOP) abrirApont(apontOP);
       else if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } });
     db.ref('feriados').on('value',s=>{ FERIADOS=s.val()||{}; apAutoOk.fer=true; apAutoRodar(); if(typeof render==='function'&&TELA==null) render(); });
+    db.ref('configJornada').on('value',s=>{ JORNADA_ATUAL=s.val(); },e=>console.warn('configJornada:',e.message));
     db.ref('configApontAuto').on('value',s=>{ APAUTO=s.val(); apAutoOk.cfg=true; apAutoRodar();
       if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } },
       e=>toast('Erro de leitura (apontamento automático): '+e.message));
@@ -14585,18 +14586,23 @@
     return (j.ini||JORNADA_PADRAO.ini)+'–'+(j.fim||JORNADA_PADRAO.fim)+
       ' · int. '+(ints.length?ints.map(i=>i.de+'–'+i.ate).join(', '):'sem intervalo');
   }
+  // Jornada da empresa, editada no Painel de Controle (nó "configJornada"). null = usa a de fábrica.
+  // JORNADA_PADRAO continua valendo só para OPs antigas sem jornada gravada (não reescreve histórico).
+  let JORNADA_ATUAL=null;
   // copia PROFUNDA do padrao: sem isso o formulario editaria a constante global
   function jornadaPadrao(){
-    return {ini:JORNADA_PADRAO.ini, fim:JORNADA_PADRAO.fim,
-      dias:[...JORNADA_PADRAO.dias],
-      intervalos:JORNADA_PADRAO.intervalos.map(i=>({...i}))};
+    const j=JORNADA_ATUAL||JORNADA_PADRAO;
+    return {ini:j.ini||JORNADA_PADRAO.ini, fim:j.fim||JORNADA_PADRAO.fim,
+      dias:[...Object.values(diasDe(j))],
+      intervalos:intervalosDe(j).map(i=>({de:i.de,ate:i.ate}))};
   }
   // congela a jornada DENTRO da OP: mudar o padrao amanha nao reescreve o historico
   function jornadaSalvar(j){
     j=j||{};
     const ints=(j.intervalos||[]).filter(i=>i&&i.de&&i.ate).map(i=>({de:i.de,ate:i.ate}));
-    const o={ini:j.ini||JORNADA_PADRAO.ini, fim:j.fim||JORNADA_PADRAO.fim,
-      dias:(j.dias&&j.dias.length)?[...j.dias]:[...JORNADA_PADRAO.dias],
+    const base=JORNADA_ATUAL||JORNADA_PADRAO;
+    const o={ini:j.ini||base.ini, fim:j.fim||base.fim,
+      dias:(j.dias&&j.dias.length)?[...j.dias]:[...diasDe(base)],
       intervalos:ints};
     if(!ints.length){ o.intervalos=[{de:'00:00',ate:'00:00'}]; o.semIntervalo=true; }
     return o;
@@ -14607,18 +14613,18 @@
   function reRender(alvo){ alvo==='emitApoio'?renderEmissaoApoio():renderEmissao(); }
   function intervalosEdit(alvo){
     const j=jorDe(alvo);
-    if(!Array.isArray(j.intervalos)) j.intervalos=JORNADA_PADRAO.intervalos.map(i=>({...i}));
+    if(!Array.isArray(j.intervalos)) j.intervalos=jornadaPadrao().intervalos;
     return j.intervalos;
   }
   function htmlIntervalos(alvo){
     const ints=intervalosEdit(alvo);
-    const padrao=JSON.stringify(ints)===JSON.stringify(JORNADA_PADRAO.intervalos);
+    const padrao=JSON.stringify(ints)===JSON.stringify(jornadaPadrao().intervalos);
     return `<div class="fld full"><label>Intervalos</label>
       <div class="int-box">
         <div class="int-chips">
           ${ints.length?ints.map(iv=>`<span class="int-chip">${iv.de}–${iv.ate}</span>`).join('')
                        :`<span class="int-chip int-vaz">sem intervalo</span>`}
-          <span class="int-tag">${padrao?'padrão da fábrica':'ajustado para esta OP'}</span>
+          <span class="int-tag">${padrao?'padrão da empresa':'ajustado para esta OP'}</span>
         </div>
         <details class="int-det">
           <summary>Ajustar intervalos desta OP</summary>
@@ -14643,7 +14649,7 @@
   function intervaloAdd(alvo){ intervalosEdit(alvo).push({de:'12:00',ate:'13:30'}); reRender(alvo); }
   function intervaloDel(alvo,i){ intervalosEdit(alvo).splice(i,1); reRender(alvo); }
   function intervaloReset(alvo){
-    jorDe(alvo).intervalos=JORNADA_PADRAO.intervalos.map(i=>({...i})); reRender(alvo);
+    jorDe(alvo).intervalos=jornadaPadrao().intervalos; reRender(alvo);
   }
 
 
@@ -15264,6 +15270,7 @@
           <p>${PAINEL.length} linha(s) · ${nProj} projeto(s) · ${lotesLista.length} lote(s)</p></div>
         <div class="plx-acts">
           <span id="plSelBar">${painelSel.size?`<button class="btn btn-ghost" onclick="painelExcluirSel()">Excluir ${painelSel.size} linha(s)</button>`:''}</span>
+          <button class="btn btn-ghost" onclick="abrirJornada()">Jornada de trabalho</button>
           <button class="btn btn-ghost" onclick="abrirFeriados()">Feriados</button>
           <button class="btn btn-ghost" onclick="abrirEmissaoGrupo()">Emissão por grupo</button>
           <div class="plx-seg"><button onclick="painelAdd(1)">+ Linha</button><button onclick="painelAdd(5)">+ 5</button></div>
@@ -15531,6 +15538,77 @@
       .catch(e=>{ btn.disabled=false; btn.textContent='Colar'; alert('Erro ao colar: '+e.message); });
   }
 
+
+  /* ===== Jornada de trabalho da empresa ===== */
+  let JOR_ED=null;
+  function abrirJornada(){ JOR_ED=jornadaPadrao(); jorRender(); }
+  function jorProblema(j){
+    if(!j.ini||!j.fim||jhm(j.fim)<=jhm(j.ini)) return 'A saída precisa ser depois da entrada';
+    if(!j.dias.length) return 'Marque ao menos um dia de trabalho';
+    const l=[...j.intervalos].sort((a,b)=>jhm(a.de)-jhm(b.de));
+    for(let i=0;i<l.length;i++){
+      const v=l[i];
+      if(!v.de||!v.ate||jhm(v.ate)<=jhm(v.de)) return 'Confira os horários dos intervalos';
+      if(jhm(v.de)<jhm(j.ini)||jhm(v.ate)>jhm(j.fim)) return 'Há intervalo fora do horário de entrada e saída';
+      if(i&&jhm(v.de)<jhm(l[i-1].ate)) return 'Há intervalos sobrepostos';
+    }
+    return '';
+  }
+  function jorResumo(){
+    const el=document.getElementById('jorResumo'); if(!el) return;
+    const erro=jorProblema(JOR_ED);
+    const dia=jhm(JOR_ED.fim)-jhm(JOR_ED.ini)-JOR_ED.intervalos.reduce((t,v)=>t+jhm(v.ate)-jhm(v.de),0);
+    el.innerHTML=erro?`<span style="color:#c0392b">${erro}</span>`
+      :`<b>${fmtMin(dia)}</b> por dia · <b>${fmtMin(dia*JOR_ED.dias.length)}</b> por semana`;
+  }
+  function jorRender(){
+    const j=JOR_ED;
+    abrirModal('Jornada de trabalho',
+      `<p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px">
+         Vale para as OPs novas e para as que <b>ainda não foram apontadas</b>. OPs já iniciadas, pausadas ou
+         encerradas continuam com a jornada antiga.</p>
+       <div style="display:flex;gap:12px;margin-bottom:14px">
+         <div class="fld" style="flex:1"><label>Entrada</label>
+           <input type="time" value="${j.ini}" onchange="JOR_ED.ini=this.value; jorResumo()"></div>
+         <div class="fld" style="flex:1"><label>Saída</label>
+           <input type="time" value="${j.fim}" onchange="JOR_ED.fim=this.value; jorResumo()"></div>
+       </div>
+       <div class="fld" style="margin-bottom:14px"><label>Dias de trabalho</label>
+         <div style="display:flex;gap:12px;flex-wrap:wrap">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((n,d)=>
+           `<label style="display:flex;gap:5px;align-items:center;font-size:13px;cursor:pointer">
+              <input type="checkbox" style="width:auto" ${j.dias.includes(d)?'checked':''} onchange="jorDia(${d},this.checked)">${n}</label>`).join('')}</div></div>
+       <div class="fld" style="margin-bottom:12px"><label>Intervalos</label>
+         ${j.intervalos.map((v,i)=>`<div class="int-l">
+           <input type="time" value="${v.de}" onchange="JOR_ED.intervalos[${i}].de=this.value; jorResumo()">
+           <span>até</span>
+           <input type="time" value="${v.ate}" onchange="JOR_ED.intervalos[${i}].ate=this.value; jorResumo()">
+           <button class="link-btn" onclick="jorIntervaloDel(${i})">remover</button>
+         </div>`).join('')||'<p class="fld-hint">Sem intervalo.</p>'}
+         <div><button class="link-btn" onclick="jorIntervaloAdd()">+ intervalo</button></div></div>
+       <p class="aviso" id="jorResumo"></p>`,
+      `<button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button>
+       <button class="btn btn-primary" onclick="jorSalvar()">Salvar jornada</button>`);
+    jorResumo();
+  }
+  function jorDia(d,on){
+    const x=new Set(JOR_ED.dias); on?x.add(d):x.delete(d);
+    JOR_ED.dias=[...x].sort(); jorResumo();
+  }
+  function jorIntervaloAdd(){ JOR_ED.intervalos.push({de:'',ate:''}); jorRender(); }
+  function jorIntervaloDel(i){ JOR_ED.intervalos.splice(i,1); jorRender(); }
+  function jorSalvar(){
+    const erro=jorProblema(JOR_ED);
+    if(erro){ toast(erro); return; }
+    const nova=jornadaSalvar({...JOR_ED,intervalos:[...JOR_ED.intervalos].sort((a,b)=>jhm(a.de)-jhm(b.de))});
+    const alvos=OPS.filter(o=>o.id&&stOp(o)==='nao');
+    if(!confirm('Salvar a nova jornada ('+fmtJornada(nova)+')?\n\n'+alvos.length+' OP(s) ainda não apontada(s) passarão a usar esta jornada, '+
+      'inclusive as que tinham horário ajustado manualmente.')) return;
+    const upd={configJornada:{...nova,em:new Date().toISOString(),por:usuarioAtual()}};
+    alvos.forEach(o=>{ upd['ops/'+o.id+'/jornada']=nova; });
+    db.ref().update(upd)
+      .then(()=>{ JORNADA_ATUAL=nova; fecharModal(); toast('Jornada salva · '+alvos.length+' OP(s) atualizada(s)'); })
+      .catch(e=>toast('Erro: '+e.message));
+  }
 
   /* ===== Feriados ===== */
   function abrirFeriados(){
@@ -15999,7 +16077,7 @@
     const ini=document.getElementById('grIni').value, fim=document.getElementById('grFim').value;
     const n=grupoIds().length, rat=document.getElementById('grRat').checked;
     if(!ini||!fim||new Date(fim)<=new Date(ini)){ e.textContent=''; return; }
-    const t=tempoTrabalhado(new Date(ini).toISOString(),new Date(fim).toISOString(),JORNADA_PADRAO);
+    const t=tempoTrabalhado(new Date(ini).toISOString(),new Date(fim).toISOString(),jornadaSalvar(jornadaPadrao()));
     e.textContent=rat ? `Total ${fmtMin(t)} → cerca de ${fmtMin(Math.round(t/n))} por OP`
                       : `Atenção: cada OP receberá ${fmtMin(t)} — o total somado será ${fmtMin(t*n)}`;
   }
@@ -16153,11 +16231,11 @@
         </select></div>
       <div class="fld" style="margin-top:14px"><label>Jornada de trabalho</label>
         <div class="jor-mini">
-          <input type="time" id="emJI" value="${JORNADA_PADRAO.ini}"> às
-          <input type="time" id="emJF" value="${JORNADA_PADRAO.fim}">
+          <input type="time" id="emJI" value="${jornadaPadrao().ini}"> às
+          <input type="time" id="emJF" value="${jornadaPadrao().fim}">
         </div>
         <p class="fld-hint">Intervalos padrão aplicados automaticamente:
-          <b>${JORNADA_PADRAO.intervalos.map(i=>i.de+'–'+i.ate).join('  ·  ')}</b></p></div>
+          <b>${jornadaPadrao().intervalos.map(i=>i.de+'–'+i.ate).join('  ·  ')||'sem intervalo'}</b></p></div>
       <div id="emPrev"></div>`
       :`<p class="aviso">Nenhum lote encontrado no <b>Painel de Controle</b>. Cadastre os lotes primeiro.</p>`}`,
       `<button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button>
@@ -16197,10 +16275,10 @@
   async function emitirLote(){
     const lote=document.getElementById('emLote').value;
     if(!lote) return;
-    const jor={ini:document.getElementById('emJI').value||JORNADA_PADRAO.ini,
-      fim:document.getElementById('emJF').value||JORNADA_PADRAO.fim,
-      dias:[...JORNADA_PADRAO.dias],
-      intervalos:JORNADA_PADRAO.intervalos.map(i=>({...i}))};
+    const base=jornadaPadrao();
+    const jor=jornadaSalvar({...base,
+      ini:document.getElementById('emJI').value||base.ini,
+      fim:document.getElementById('emJF').value||base.fim});
     const P=planoDoLote(lote);
     if(!confirm(`Gerar ${P.total} OPs do lote ${lote}?\n\n`+
       `${P.porLote.length} da sublinha (valem para todos os ${P.projs.length} projetos)\n`+
@@ -18005,7 +18083,7 @@
       });
       add('Pintura',new Date(iniM),base,'');
       add('Expedição',apHora(dExp,'08:00'),apHora(dExp,'12:00'),apAlex());
-      add('Montagem externa',apHora(dExt,JORNADA_PADRAO.ini),apHora(dExtFim,JORNADA_PADRAO.fim),'');
+      add('Montagem externa',apHora(dExt,jornadaPadrao().ini),apHora(dExtFim,jornadaPadrao().fim),'');
     });
     return plano.sort((a,b)=>a.ini-b.ini);
   }
@@ -18997,11 +19075,36 @@ function chkMontHtml(c){
        ${semPecas?`<p class="aviso" style="margin-bottom:12px">${semPecas} projeto(s) selecionado(s) ainda estão sem peças preenchidas — serão contados como 0.</p>`:''}
        <div class="sa-t" style="margin-bottom:14px">Quantidade total somada: <b>${fmtNum(total)} peça(s)</b></div>
        <div class="fld" style="margin-bottom:14px"><label>Insira o número do lote<i>*</i></label>
-         <input id="lbNumLote" type="text" placeholder="Ex.: 4521" autofocus
+         <input id="lbNumLote" type="text" placeholder="Ex.: 4521" autofocus autocomplete="off"
+           oninput="lbLoteDigitado(${total},${itens.length})"
            onkeydown="if(event.key==='Enter') lbConfirmarAgrupar()"></div>
+       ${LOTES.length?`<div class="fld" style="margin-bottom:14px"><label>Ou adicione a um lote já agrupado</label>
+         <select id="lbLoteExist" onchange="document.getElementById('lbNumLote').value=this.value; lbLoteDigitado(${total},${itens.length})">
+           <option value="">— Criar lote novo —</option>
+           ${[...new Set(LOTES.map(l=>String(l.numero||'').trim()).filter(Boolean))].map(n=>{ const l=lbLotePorNumero(n);
+             return `<option value="${escHtml(n).replace(/"/g,'&quot;')}">Lote ${escHtml(n)} · ${(l.itens||[]).length} projeto(s) · ${fmtNum(l.qtdTotal||0)} peça(s)</option>`; }).join('')}
+         </select></div>`:''}
+       <div id="lbAvisoLote"></div>
        ${msg1}${msg2}`,
       `<button class="btn btn-ghost" onclick="fecharModal()">Cancelar</button>
-       <button class="btn btn-primary" onclick="lbConfirmarAgrupar()">Confirmar</button>`);
+       <button class="btn btn-primary" id="lbBtnConfirmar" onclick="lbConfirmarAgrupar()">Confirmar</button>`);
+  }
+  function lbLotePorNumero(n){
+    n=String(n||'').trim();
+    return n?LOTES.find(x=>String(x.numero||'').trim()===n)||null:null;
+  }
+  // Avisa na hora se o número digitado/escolhido é de um lote que já existe
+  function lbLoteDigitado(totalNovo,projsNovos){
+    const el=document.getElementById('lbNumLote'); if(!el) return;
+    const n=el.value.trim(), l=lbLotePorNumero(n);
+    const sel=document.getElementById('lbLoteExist'); if(sel) sel.value=l?n:'';
+    const corte=l&&OPS.some(o=>o.atividade==='Corte'&&stOp(o)!=='nao'&&String(o.lote||'').trim()===n);
+    document.getElementById('lbAvisoLote').innerHTML=l
+      ?`<p class="aviso" style="margin-bottom:10px">O lote <b>${escHtml(n)}</b> já existe. Os projetos serão <b>adicionados</b> a ele:
+          ${(l.itens||[]).length} → <b>${(l.itens||[]).length+projsNovos} projeto(s)</b> ·
+          ${fmtNum(l.qtdTotal||0)} → <b>${fmtNum((Number(l.qtdTotal)||0)+totalNovo)} peça(s)</b>
+          ${corte?'<br><b style="color:#b26a00">Atenção: o corte deste lote já foi iniciado.</b>':''}</p>`:'';
+    const b=document.getElementById('lbBtnConfirmar'); if(b) b.textContent=l?'Adicionar ao lote':'Confirmar';
   }
   let lbConfirmando=false;
   function lbConfirmarAgrupar(){
@@ -19012,7 +19115,8 @@ function chkMontHtml(c){
     const itens=opsLiberadas().filter(o=>lbSel.has(o.id));
     if(!itens.length){ toast('Selecione ao menos um projeto'); return; }
     const total=itens.reduce((s,o)=>s+(Number(o.pecasProjeto)||0),0);
-    const id='lote'+Date.now()+Math.floor(Math.random()*900+100);
+    const existente=lbLotePorNumero(numero);
+    const id=existente?existente.id:'lote'+Date.now()+Math.floor(Math.random()*900+100);
     const itensSalvos=itens.map(o=>{
       const {clientes,ambientes}=clientesAmbientesDe(o);
       return {opId:o.id,projeto:o.projeto||'',lote:o.lote||'',clientes,ambientes,pecas:Number(o.pecasProjeto)||0};
@@ -19020,7 +19124,29 @@ function chkMontHtml(c){
     const agora=new Date().toISOString();
     const plano=lbPlanoAgrupar(itens,numero);
     const upd={};
-    upd['lotesAgrupados/'+id]={id,numero,qtdTotal:total,itens:itensSalvos,criadoEm:agora,criadoPor:usuarioAtual()};
+    if(existente){
+      const todos=[...Object.values(existente.itens||[]),...itensSalvos];
+      upd['lotesAgrupados/'+id+'/itens']=todos;
+      upd['lotesAgrupados/'+id+'/qtdTotal']=todos.reduce((s,i)=>s+(Number(i.pecas)||0),0);
+      upd['lotesAgrupados/'+id+'/alteradoEm']=agora;
+      upd['lotesAgrupados/'+id+'/alteradoPor']=usuarioAtual();
+      // OPs do lote (Corte, Usinagem...) já emitidas e ainda abertas passam a listar os projetos novos
+      OPS.filter(o=>o.tipo==='lote'&&stOp(o)!=='encerrada'&&String(o.lote||'').trim()===numero).forEach(o=>{
+        const lista=Object.values(o.projetosLote||{}).filter(Boolean);
+        const tem=new Set(lista.map(r=>String(r.projeto||'').trim()));
+        const novos=[];
+        itensSalvos.forEach(it=>{
+          const pj=String(it.projeto||'').trim(); if(!pj||tem.has(pj)) return;
+          tem.add(pj);
+          const r=PAINEL.find(x=>String(x.projeto||'').trim()===pj)||{};
+          novos.push({projeto:pj,cliente:r.cliente||it.clientes[0]||'',ambiente:r.ambiente||it.ambientes[0]||'',
+            local:r.local||'',consultor:r.consultor||'',telefone:r.telefone||''});
+        });
+        if(novos.length) upd['ops/'+o.id+'/projetosLote']=[...lista,...novos];
+      });
+    }else{
+      upd['lotesAgrupados/'+id]={id,numero,qtdTotal:total,itens:itensSalvos,criadoEm:agora,criadoPor:usuarioAtual()};
+    }
     itens.forEach(o=>{ upd['ops/'+o.id+'/loteAgrupadoId']=id; });
     plano.apontar.forEach(o=>Object.assign(upd,lbApontarAuto(o,agora,numero)));              // 1) aponta as OPs de agrupamento
     plano.painel.forEach(r=>{ upd['painel/'+r.id+'/lote']=numero; });                         // 2) lote no Painel de Controle
@@ -19030,7 +19156,8 @@ function chkMontHtml(c){
       .then(()=>{
         const extra=[plano.apontar.length?plano.apontar.length+' OP(s) de agrupamento apontada(s)':'',
                      plano.painel.length?'lote preenchido em '+plano.painel.length+' linha(s) do Painel':''].filter(Boolean).join(' · ');
-        toast('Lote '+numero+' agrupado com '+fmtNum(total)+' peça(s)'+(extra?' · '+extra:''));
+        toast((existente?fmtNum(total)+' peça(s) adicionada(s) ao lote '+numero
+                        :'Lote '+numero+' agrupado com '+fmtNum(total)+' peça(s)')+(extra?' · '+extra:''));
         fecharModal();
         lbModoSel=false; lbSel=new Set();
         if(typeof selectLeaf==='function' && activeMod==='pcp') selectLeaf('Lotes agrupados');
@@ -19059,16 +19186,48 @@ function chkMontHtml(c){
   }
   function lbVerLote(id){
     const l=LOTES.find(x=>x.id===id); if(!l) return;
-    const corpo=`<p class="page-sub" style="margin:-4px 0 12px">${fmtNum(l.qtdTotal||0)} peça(s) · ${(l.itens||[]).length} projeto(s)</p>
+    const itens=Object.values(l.itens||[]);
+    const corpo=`<p class="page-sub" style="margin:-4px 0 12px"><b id="lbTotLote">${fmtNum(l.qtdTotal||0)}</b> peça(s) · ${itens.length} projeto(s)</p>
       <div class="table-wrap"><table class="tbl">
-        <thead><tr><th>Projeto</th><th>Cliente(s)</th><th>Ambiente(s)</th><th style="width:90px">Peças</th></tr></thead>
-        <tbody>${(l.itens||[]).map(it=>`<tr>
+        <thead><tr><th>Projeto</th><th>Cliente(s)</th><th>Ambiente(s)</th><th style="width:130px">Peças</th></tr></thead>
+        <tbody>${itens.map((it,i)=>`<tr>
           <td class="mono">${escHtml(it.projeto)||'—'}</td>
           <td>${(it.clientes||[]).map(escHtml).join(', ')||'—'}</td>
           <td class="cel-disc">${(it.ambientes||[]).map(escHtml).join(', ')||'—'}</td>
-          <td class="ctr">${fmtNum(it.pecas||0)}</td>
-        </tr>`).join('')}</tbody></table></div>`;
-    abrirModal('Lote '+escHtml(l.numero), corpo, '<button class="btn btn-ghost" onclick="fecharModal()">Fechar</button>');
+          <td><input class="cell-in ctr lb-pc" type="number" min="1" step="1" style="min-width:0"
+            data-i="${i}" data-ant="${Number(it.pecas)||0}" value="${Number(it.pecas)||0}"
+            oninput="lbSomarEdicao()" onkeydown="if(event.key==='Enter') lbSalvarPecasLote('${l.id}')"></td>
+        </tr>`).join('')}</tbody></table></div>
+      <p class="fld-hint" style="margin:10px 0 0">Para corrigir, altere a quantidade e clique em "Salvar alterações".</p>`;
+    abrirModal('Lote '+escHtml(l.numero), corpo,
+      `<button class="btn btn-ghost" onclick="fecharModal()">Fechar</button>
+       <button class="btn btn-primary" onclick="lbSalvarPecasLote('${l.id}')">Salvar alterações</button>`);
+  }
+  function lbSomarEdicao(){
+    const t=[...document.querySelectorAll('#modalOv .lb-pc')].reduce((s,e)=>s+(Number(e.value)||0),0);
+    const el=document.getElementById('lbTotLote'); if(el) el.textContent=fmtNum(t);
+  }
+  // Corrige as peças: grava no lote (item + total) e na OP "Liberado do PCP" do projeto, num único update
+  function lbSalvarPecasLote(id){
+    const l=LOTES.find(x=>x.id===id); if(!l){ toast('Lote não encontrado'); return; }
+    const itens=Object.values(l.itens||[]).map(it=>({...it}));
+    const upd={}; let mudou=0;
+    for(const e of document.querySelectorAll('#modalOv .lb-pc')){
+      const v=Number(e.value), it=itens[Number(e.dataset.i)];
+      if(v===Number(e.dataset.ant)) continue;
+      if(!it) continue;
+      if(!Number.isInteger(v)||v<1){ toast('Quantidade inválida no projeto '+(it.projeto||'')); e.focus(); return; }
+      it.pecas=v; mudou++;
+      upd['lotesAgrupados/'+id+'/itens/'+e.dataset.i+'/pecas']=v;
+      if(it.opId && OPS.some(o=>o.id===it.opId)) upd['ops/'+it.opId+'/pecasProjeto']=v;
+    }
+    if(!mudou){ toast('Nenhuma quantidade foi alterada'); return; }
+    upd['lotesAgrupados/'+id+'/qtdTotal']=itens.reduce((s,i)=>s+(Number(i.pecas)||0),0);
+    upd['lotesAgrupados/'+id+'/alteradoEm']=new Date().toISOString();
+    upd['lotesAgrupados/'+id+'/alteradoPor']=usuarioAtual();
+    db.ref().update(upd)
+      .then(()=>{ fecharModal(); toast('Peças do lote '+l.numero+' atualizadas'); })
+      .catch(e=>toast('Erro: '+e.message));
   }
 
 /* ================= LEAD TIME — cadastro e painel de atrasos ================= */
@@ -19209,7 +19368,7 @@ function chkMontHtml(c){
     if(isNaN(alvo)){ toast('Data inválida'); renderLead(); return; }
     if(alvo<=agora){ toast('Escolha uma data e hora no futuro'); renderLead(); return; }
     const op=ltOpDoRegistro(reg,a);
-    const jor=(op&&op.jornada)||JORNADA_PADRAO;
+    const jor=(op&&op.jornada)||jornadaSalvar(jornadaPadrao());
     const gasto=(op&&stOp(op)!=='nao')?tempoTotalOP(op,agora.toISOString(),true):0;
     const resta=tempoTrabalhado(agora.toISOString(),alvo.toISOString(),jor,true);
     if(resta<=0){
@@ -20406,7 +20565,7 @@ document.addEventListener('keydown',e=>{
 Object.assign(window,{homeToggle,homeFechar,homeAbrir,homeAtFechar,homeAtAbrir});
 // expõe ao window TODAS as funções de topo
   Object.assign(window,{renderDanos,renderDanosProjeto,abrirDanosProjeto,renderCartaoForm,novoCartao,editarCartao,excluirCartao,salvarCartao,ctVoltar,ctSetSetor,ctSetAtiv,ctAddResp,ctRemResp,ctPuxarResp,ctBuscaMat,ctFechaMat,ctEscolherMat,ctPayload,blocoResponsaveis,verCartao,folhaCartao,imprimirCartoes,renderCartaoEmissao,emitirBrancos,emitMarcar,emitTodos,reimprimirBrancos,cancelarBrancos,renderDanosDash,dashAtalho,dashPeriodo,cartoesFiltrados,cartoesDoProjeto,numCT,idCT,motivoLabel,ctBrancos,ctValidos,barras,contar,ctLinha,ctResumoResp,abaAgenda,abaKanban,abaLista,abaTarefas,abrirAjuda,andRolar,andNavAtualizar,abrirLoteFila,abrirApont,abrirCard,abrirCardDe,
-    abrirChecklist,abrirColar,abrirEmissao,abrirFeriados,abrirFormCliente,abrirImportacao,abrirMapaPin,abrirModal,
+    abrirChecklist,abrirColar,abrirEmissao,abrirFeriados,abrirJornada,jorResumo,jorRender,jorDia,jorIntervaloAdd,jorIntervaloDel,jorSalvar,abrirFormCliente,abrirImportacao,abrirMapaPin,abrirModal,
     abrirSetor,acBusca,acCaixa,acItemBlur,acItemBusca,acItemEscolher,acItemFechar,acItemTecla,
     acPreencheExato,aceAddLinha,aceFotoEscolher,aceFotoMais,aceFotoEnviar,aceFotoRem,aceFotoTam,aceFotoAbrir,aceFotoNav,aceFotoZoom,aceFotoFechar,aceBusca,aceRemLinha,aceSelAmb,aceSelCliente,aceTrocarCliente,addCustom,addFeriado,
     agHoje,agMover,ambientesDoCliente,aptosPara,ativDe,ativsDoSetor,atualizaAtivsFunc,atualizarContagem,
