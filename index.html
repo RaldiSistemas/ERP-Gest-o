@@ -13636,7 +13636,7 @@
       const k=String(it.codigo||it.descricao||'');
       const x=m.get(k);
       if(!x){ m.set(k,{...it,projetos:fbArr(it.projetos).slice(),abrir:fbArr(it.abrir).slice()}); return; }
-      ['necessario','estoqueUsado','comprar','rolos'].forEach(f=>{ x[f]=+((+x[f]||0)+(+it[f]||0)).toFixed(4); });
+      ['necessario','estoqueUsado','comprar','rolos','necReal','sobraPrevista'].forEach(f=>{ x[f]=+((+x[f]||0)+(+it[f]||0)).toFixed(4); });
       x.projetos=x.projetos.concat(fbArr(it.projetos));
       x.abrir=fbArr(x.abrir).concat(fbArr(it.abrir));
     });
@@ -19617,7 +19617,7 @@ function chkMontHtml(c){
           <th style="width:76px">Necessário</th>${temAbrir?'<th style="width:36%">Orientação para abrir a fita</th>':''}</tr></thead>
           <tbody>${nf.itens.map(it=>`<tr${fbArr(it.abrir).length?' class="has-plano"':''}>
             <td class="mono">${escHtml(it.codigo)||'—'}</td><td class="ctr opz-cor">${opzAmostraFita(it)}</td><td>${escHtml(it.descricao)||'—'}</td><td class="ctr">${escHtml(it.unidade)}</td>
-            <td class="ctr">${it.regraRolo?`${fmtNum(+(+it.necReal||0).toFixed(2))}<div style="font-size:9.5px;font-weight:500;line-height:1.25">aplicada ${fmtNum(+(+it.comprar||0).toFixed(2))}${(+it.sobraPrevista>0.004)?`<br>sobra prevista ${fmtNum(+(+it.sobraPrevista).toFixed(2))}`:''}</div>`:fmtNum(it.necessario||0)}</td>
+            <td class="ctr">${it.regraRolo?`${fmtNum(+((+it.necReal||0)+(+it.estoqueUsado||0)).toFixed(2))}<div style="font-size:9.5px;font-weight:500;line-height:1.25">aplicada ${fmtNum(+((+it.comprar||0)+(+it.estoqueUsado||0)).toFixed(2))}${(+it.sobraPrevista>0.004)?`<br>sobra prevista ${fmtNum(+(+it.sobraPrevista).toFixed(2))}`:''}</div>`:fmtNum(it.necessario||0)}</td>
             ${temAbrir?`<td class="opz-abrir">${fbArr(it.abrir).map(a=>`<b>${escHtml(sfTextoAbrir(a))}</b>`).join('<br>')}</td>`:''}
           </tr>${opzPlanoLinha(it,temAbrir?6:5)}`).join('')}</tbody></table>`; })()}
       </div>`:''}
