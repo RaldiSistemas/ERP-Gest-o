@@ -16244,33 +16244,41 @@
   function planoDoLote(lote){
     const projs=projetosDoLote(lote);
     const porLote=[], porProjeto=[];
+    // só entra no plano o que ainda NÃO tem OP — assim nunca duplica
+    const idx=indiceEmissao(), doLote=idx.porLote.get(String(lote).trim())||new Map(), vistos=new Set();
+    let existentes=0;
     Object.values(OP_SETORES).forEach(S=>{
       if(S.sigla==='APOIO') return; // Área de Apoio é emitida à parte, sem exigir lote (botão "Emitir Área de Apoio")
       S.atividades.forEach(a=>{
-        if(S.tipo==='lote') porLote.push({setor:S.sigla,atividade:a,tipo:'lote'});
-        else projs.forEach(r=>porProjeto.push({setor:S.sigla,atividade:a,tipo:S.tipo,projeto:r.projeto,reg:r}));
+        if(S.tipo==='lote'){
+          if(doLote.has(a)) existentes++; else porLote.push({setor:S.sigla,atividade:a,tipo:'lote'});
+        }else projs.forEach(r=>{
+          const pj=String(r.projeto||'').trim(), k=pj+'|'+a;
+          if(vistos.has(k)) return; vistos.add(k);
+          if((idx.porProj.get(pj)||new Map()).has(a)) existentes++;
+          else porProjeto.push({setor:S.sigla,atividade:a,tipo:S.tipo,projeto:r.projeto,reg:r});
+        });
       });
     });
-    return {projs,porLote,porProjeto,total:porLote.length+porProjeto.length};
+    return {projs,porLote,porProjeto,existentes,total:porLote.length+porProjeto.length};
   }
   function previaLote(lote){
     const box=document.getElementById('emPrev'), btn=document.getElementById('btnEmLote');
     if(!lote){ box.innerHTML=''; btn.disabled=true; btn.style.opacity='.5'; btn.textContent='Gerar OPs'; return; }
     const P=planoDoLote(lote);
-    const jaTem=OPS.filter(o=>String(o.lote)===String(lote)).length;
     box.innerHTML=`<div class="em-prev">
       <div class="ep-n"><b>${P.total}</b> OPs serão geradas</div>
       <div class="ep-l">
         ${Object.values(OP_SETORES).filter(S=>S.sigla!=='APOIO').map(S=>{
-          const n=S.tipo==='lote'?S.atividades.length:S.atividades.length*P.projs.length;
+          const n=(S.tipo==='lote'?P.porLote:P.porProjeto).filter(x=>x.setor===S.sigla).length;
           return `<span><i style="background:${S.cor}"></i>${S.sigla} <b>${n}</b>
             <em>${S.tipo==='lote'?'por lote':'por projeto'}</em></span>`;}).join('')}
       </div>
       <p class="fld-hint">Área de Apoio não entra aqui — emita pelo botão "Emitir Área de Apoio", sem precisar de lote.</p>
       <div class="ep-p">${P.projs.length} projeto(s): ${P.projs.map(r=>escHtml(r.projeto)).join(', ')||'—'}</div>
-      ${jaTem?`<p class="aviso" style="margin-top:10px">Já existem <b>${jaTem}</b> OP(s) deste lote. As novas serão somadas — verifique para não duplicar.</p>`:''}
+      ${P.existentes?`<p class="aviso" style="margin-top:10px"><b>${P.existentes}</b> OP(s) já emitidas serão mantidas. Só as que faltam serão geradas — sem duplicar.</p>`:''}
     </div>`;
-    btn.disabled=false; btn.style.opacity='1'; btn.textContent=`Gerar ${P.total} OPs`;
+    btn.disabled=!P.total; btn.style.opacity=P.total?'1':'.5'; btn.textContent=P.total?`Gerar ${P.total} OPs`:'Nada a gerar';
   }
   async function emitirLote(){
     const lote=document.getElementById('emLote').value;
@@ -16280,6 +16288,7 @@
       ini:document.getElementById('emJI').value||base.ini,
       fim:document.getElementById('emJF').value||base.fim});
     const P=planoDoLote(lote);
+    if(!P.total){ toast('Todas as OPs deste lote já foram emitidas'); return; }
     if(!confirm(`Gerar ${P.total} OPs do lote ${lote}?\n\n`+
       `${P.porLote.length} da sublinha (valem para todos os ${P.projs.length} projetos)\n`+
       `${P.porProjeto.length} por projeto`)) return;
