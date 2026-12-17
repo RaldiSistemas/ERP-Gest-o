@@ -3104,6 +3104,18 @@
   @media print{ .ace-lb{ display:none !important; } }
 
   /* ===== ACE v2: categoria, prioridade e status por item ===== */
+  .ace-pes-barra{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .ace-pes{ position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; width:88px; padding:8px 4px; border:1px solid transparent; border-radius:12px; background:none; cursor:pointer; font:inherit; color:var(--texto); }
+  .ace-pes:hover{ background:#fff; }
+  .ace-pes.on{ background:#fff; border-color:var(--vermelho); }
+  .ace-pes .av{ width:52px; height:52px; font-size:15px; }
+  .ace-pes .nm{ font-size:11px; font-weight:600; line-height:1.2; text-align:center; }
+  .ace-pes i{ position:absolute; top:4px; right:12px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:var(--vermelho); color:#fff; font-style:normal; font-size:10.5px; font-weight:700; line-height:19px; text-align:center; }
+  .ace-pes-sel{ display:flex; align-items:center; gap:14px; margin-bottom:14px; padding:12px 16px; background:#fff; border-radius:12px; border-left:4px solid var(--vermelho); }
+  .ace-pes-sel .av{ width:64px; height:64px; font-size:18px; }
+  .ace-pes-sel b{ display:block; font-size:18px; }
+  .ace-pes-sel span:not(.av){ font-size:12.5px; color:#77777f; }
+  .ace-pes-sel .btn{ margin-left:auto; }
   .ace2 .btn:disabled{ opacity:.45; cursor:not-allowed; }
   .ace2 .chk-prio{ display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; cursor:pointer; color:var(--texto); padding:0 4px; }
   .ace2 .chk-prio input{ width:16px; height:16px; accent-color:var(--vermelho); }
@@ -6940,16 +6952,68 @@
   }
   let buscaPcp='', buscaEst='';
 
-  let fPcp='';
+  let fPcp='', fPcpPessoa='';
+
+  /* ---- ACE no PCP separada por pessoa ----
+     Responsável = quem iniciou a OP "Liberado do PCP" do projeto (sem início, vale quem encerrou).
+     OP ainda não apontada: vale a gaveta em Designações de Projetos. */
+  function aceProjKey(p){ return String(p||'').trim().replace(/^0+(?=\d)/,''); }
+  function aceMapaResp(){
+    const porOp=new Map(), porGav=new Map();
+    OPS.forEach(o=>{
+      if(o.atividade!==ATIV_LIB || stOp(o)==='nao') return;
+      const k=aceProjKey(o.projeto); if(!k) return;
+      let nomes=funcsDe(o,'inicio'); if(!nomes.length) nomes=funcsDe(o,'fim');
+      if(!nomes.length) return;
+      if(!porOp.has(k)) porOp.set(k,new Set());
+      nomes.forEach(n=>porOp.get(k).add(n));
+    });
+    Object.values(DESIG).forEach(d=>{ if(d&&d.projeto&&d.func) porGav.set(aceProjKey(d.projeto),new Set([d.func])); });
+    const m=new Map();
+    ACES.forEach(a=>{ const k=aceProjKey(a.numero); m.set(a.id,[...(porOp.get(k)||porGav.get(k)||[])]); });
+    return m;
+  }
+  function acesDaPessoa(resp){ return fPcpPessoa ? ACES.filter(a=>(resp.get(a.id)||[]).includes(fPcpPessoa)) : ACES; }
+  function acePessoasHtml(resp){
+    const cont=new Map();
+    resp.forEach(nomes=>nomes.forEach(n=>cont.set(n,(cont.get(n)||0)+1)));
+    const aptos=desigAptos().sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    const nomes=[...new Set([...aptos,...[...cont.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR'))])];
+    if(fPcpPessoa && !nomes.includes(fPcpPessoa)) nomes.push(fPcpPessoa);
+    if(!nomes.length) return '';
+    const bolas=nomes.map(n=>{
+      const u=usuarioPorFunc(n), on=fPcpPessoa===n;
+      return `<button type="button" class="ace-pes${on?' on':''}" data-f="${escHtml(n)}" aria-pressed="${on}" onclick="aceVerPessoa(this.dataset.f)">
+        ${avatarHtml(u,n,'')}<span class="nm">${escHtml(n)}</span><i>${cont.get(n)||0}</i></button>`;
+    }).join('');
+    let sel='';
+    if(fPcpPessoa){
+      const u=usuarioPorFunc(fPcpPessoa), q=cont.get(fPcpPessoa)||0;
+      sel=`<div class="ace-pes-sel">${avatarHtml(u,fPcpPessoa,'')}
+        <div><b>${escHtml(fPcpPessoa)}</b><span>${u&&u.funcao?escHtml(u.funcao)+' · ':''}${q} solicitação(ões)</span></div>
+        <button type="button" class="btn btn-ghost" onclick="aceVerPessoa('')">Ver todas</button></div>`;
+    }
+    return `<div class="ace-pes-barra">${bolas}</div>${sel}`;
+  }
+  function aceVerPessoa(n){ fPcpPessoa=(fPcpPessoa===n?'':n); renderACE(); }
+  // redesenha quando chegam OPs, designações, equipe ou fotos, sem perder a busca nem a rolagem
+  function aceAtualizarPessoas(){
+    if(TELA!=='aces' || !document.querySelector('.ace2 .page-head')) return;
+    const sy=view.scrollTop, f=document.activeElement, foco=f&&f.id==='buscaAcePcp', pos=foco?f.selectionStart:null;
+    renderACE();
+    view.scrollTop=sy;
+    if(foco){ const e2=document.getElementById('buscaAcePcp'); if(e2){ e2.focus(); e2.setSelectionRange(pos,pos); } }
+  }
   function listaAcePcp(){
-    let l=filtrarLista(ACES,buscaPcp);
+    let l=filtrarLista(acesDaPessoa(aceMapaResp()),buscaPcp);
     if(fPcp) l=l.filter(a=>stPcp(a)===fPcp);
     return l;
   }
   function renderACE(){
     ace=null; TELA='aces'; aceRowAtiva=-1;
-    const total=ACES.length;
-    const lib=ACES.filter(a=>stPcp(a)==='liberado'), anal=total-lib.length;
+    const resp=aceMapaResp(), base=acesDaPessoa(resp);
+    const total=base.length;
+    const lib=base.filter(a=>stPcp(a)==='liberado'), anal=total-lib.length;
     let pend=0, prio=0;
     aceTodosItens(lib).forEach(o=>{ if(o.st==='pendente'){ pend++; if(o.it.prio) prio++; } });
     const chips=[['','Todas',total],['analise','Em análise',anal],['liberado','Liberadas',lib.length]];
@@ -6959,7 +7023,8 @@
           <p class="page-sub">${total} solicitação(ões) · depois de liberada, o andamento de cada item aparece aqui</p></div>
         <button class="btn btn-primary" onclick="novaACE()">+ Nova solicitação</button>
       </div>
-      ${total?`
+      ${ACES.length?`
+      ${acePessoasHtml(resp)}
       <div class="kpis">
         ${kpiCard({cor:'#8a8a92',label:'Em análise',n:anal,on:"fPcp=(fPcp==='analise'?'':'analise');renderACE()",ativo:fPcp==='analise'})}
         ${kpiCard({cor:'#2f6fb5',label:'Liberadas p/ o almoxarifado',n:lib.length,on:"fPcp=(fPcp==='liberado'?'':'liberado');renderACE()",ativo:fPcp==='liberado'})}
@@ -7575,16 +7640,15 @@
     const abaixo=it=>aceFotosDe(it).length>0&&aceTam(it)==='xg';    // XG: foto numa linha própria, logo abaixo do item
     const tamMax=preenchidas.filter(noCol).reduce((m,i)=>ordem.indexOf(aceTam(i))>ordem.indexOf(m)?aceTam(i):m,'p');
     const larg=aceColsLarg(tamMax);
-    const MIN=26;
     const unidDe=it=>abaixo(it)?1+aceFotosDe(it).length*Math.round(ACE_TAM.xg.alt/16):noCol(it)?Math.max(1,aceFotosDe(it).length*Math.round(ACE_TAM[aceTam(it)].alt/16)):1;
     const celFoto=it=>fi(it)?'<span class="fl-xg-ref">foto na folha seguinte</span>':abaixo(it)?'<span class="fl-xg-ref">↓ foto abaixo</span>':noCol(it)?aceFotosDe(it).map(u=>`<img class="t-${aceTam(it)}" src="${aceUrl(aceFotoPdf(u,aceTam(it)))}" alt="">`).join(''):'';
     const units=preenchidas.map(it=>({ n:unidDe(it), fi:fi(it)?aceFotosDe(it).map(u=>({it,u})):null,
       html:`<tr class="${abaixo(it)?'fl-xg-pai':''}">${ACE_COLS.map(col=>col.foto?`<td class="ctr fl-foto">${celFoto(it)}</td>`:`<td class="${col.c?'ctr':''}${col.k==='codigo'?' fl-cod':''}${col.k==='produto'?' fl-desc':''}">${escHtml(it[col.k]||'')}</td>`).join('')}</tr>`
         +(abaixo(it)?aceFotosDe(it).map((u,n,arr)=>`<tr class="fl-xg"><td colspan="${ACE_COLS.length}"><div class="fl-xg-moldura"><img src="${aceUrl(aceFotoPdf(u,'xg'))}" alt=""></div><div class="fl-xg-leg"><span>Foto${arr.length>1?' '+(n+1)+'/'+arr.length:''} · ${escHtml([it.codigo,it.produto].filter(v=>(v||'').trim()).join(' · ')||'item')}</span></div></td></tr>`).join(''):'') }));
-    const tabela=(body,ult,un)=>`<table class="fl-tbl">
+    const tabela=(body)=>`<table class="fl-tbl">
           <colgroup>${ACE_COLS.map((c,ci)=>`<col style="width:${larg[ci]}">`).join('')}</colgroup>
           <thead><tr>${ACE_COLS.map(c=>`<th>${c.t}</th>`).join('')}</tr></thead>
-          <tbody>${body}${ult?Array.from({length:Math.max(0,MIN-un)}).map(()=>`<tr class="vazia">${ACE_COLS.map(()=>'<td>&nbsp;</td>').join('')}</tr>`).join(''):''}</tbody>
+          <tbody>${body}</tbody>
         </table>`;
     const partes=aceFolhaPartes(units,tabela);
     const ov=document.getElementById('fichaOverlay');
@@ -7749,13 +7813,13 @@
         renderPainel(); if(r!=null){ const e2=document.querySelector(`.pl-in[data-r="${r}"][data-c="${c}"]`); if(e2) e2.focus({preventScroll:true}); } } else if(TELA==='pend-pint') renderPendPint(); else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar(); });
     oriLigarDb(); dinaLigarDb(); bomLigar();
     db.ref('usuarios').on('value',s=>{ USUARIOS=Object.values(s.val()||{}).filter(u=>u&&u.email).sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||'')));
-      atualizarAvatarTopo(); if(TELA==='usuarios') renderUsuarios(); else if(TELA==='clientes') atualizarClientes(true); else if(TELA==='orckanban') okAtualizar(); else if(TELA==='cronomed') cmAtualizar(); else if(TELA==='orcagenda') oraAtualizar(); else if(TELA==='pastaprod') pqAtualizar(); else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar(); else if(TELA==='rend') renderRendimento(); else if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } },
+      atualizarAvatarTopo(); aceAtualizarPessoas(); if(TELA==='usuarios') renderUsuarios(); else if(TELA==='clientes') atualizarClientes(true); else if(TELA==='orckanban') okAtualizar(); else if(TELA==='cronomed') cmAtualizar(); else if(TELA==='orcagenda') oraAtualizar(); else if(TELA==='pastaprod') pqAtualizar(); else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar(); else if(TELA==='rend') renderRendimento(); else if(TELA==='apont'){ const bi=document.getElementById('bipIn'); if(!(bi&&bi.value)) renderApont(); } },
       e=>console.warn('usuarios:',e.message));
     db.ref('equipe').on('value',s=>{ EQUIPE=Object.values(s.val()||{}).sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||'')));
-      apAutoOk.eq=true; apAutoRodar();
+      apAutoOk.eq=true; apAutoRodar(); aceAtualizarPessoas();
       if(TELA==='equipe') renderEquipe(); else if(TELA==='clientes') atualizarClientes(true); else if(TELA==='orckanban') okAtualizar(); else if(TELA==='cronomed') cmAtualizar(); else if(TELA==='orcagenda') oraAtualizar(); else if(TELA==='pastaprod') pqAtualizar(); else if(TELA==='desig'||TELA==='desig-gav') desigAtualizar(); });
     db.ref('ops').on('value',s=>{ OPS=Object.values(s.val()||{}).sort((a,b)=>String(b.numero||'').localeCompare(String(a.numero||'')));
-      resumoCarregado.ops=true; sincronizarResumoTela();
+      resumoCarregado.ops=true; sincronizarResumoTela(); aceAtualizarPessoas();
       apAutoOk.ops=true; apAutoRodar();
       if(TELA==='ops') renderOPs(); else if(TELA==='ori-det') oriAtualizarOPBar(); else if(TELA==='apont') renderApont();
       else if(TELA==='apont-op'&&apontOP) abrirApont(apontOP);
@@ -14431,7 +14495,7 @@
         <h4>Acompanhar</h4>
         <p>O status agora é <b>de cada item</b> (Pendente, Comprado, Separado, Separado e entregue) e é definido pelo Estoque. No PCP, o ícone de olho abre a solicitação e mostra o andamento item a item.</p>
         <h4>PDF</h4>
-        <p>O ícone de documento gera a folha em paisagem, no mesmo formato da planilha antiga: logo, faixa vermelha com cliente/ambiente/consultor/número/arquiteta, e a tabela com linhas em branco para anotar à mão.</p>
+        <p>O ícone de documento gera a folha em paisagem, no mesmo formato da planilha antiga: logo, faixa vermelha com cliente/ambiente/consultor/número/arquiteta, e a tabela somente com os itens preenchidos.</p>
         <p><b>Excluir:</b> só enquanto está Em análise. Depois de liberada, o sistema avisa que o Estoque pode já ter começado a separar.</p>`},
       {id:'sa', t:'Solicitação Armazém (SA)', c:`
         <p>Pedido de material que <b>já existe no estoque</b>. Uma SA reserva o material até a entrega.</p>
@@ -21216,7 +21280,7 @@ function desigAtualizar(){
   if(foco){ const e2=document.getElementById('dsBusca'); if(e2){ e2.focus(); try{ e2.setSelectionRange(pos,pos); }catch(_){} } }
 }
 function ligarListenersDesig(){
-  db.ref('designacoes').on('value',s=>{ DESIG=s.val()||{}; desigD=null; desigAtualizar(); },
+  db.ref('designacoes').on('value',s=>{ DESIG=s.val()||{}; desigD=null; desigAtualizar(); aceAtualizarPessoas(); },
     e=>toast('Designações: sem permissão de leitura ('+e.message+')'));
   db.ref('pastaAnexos').on('value',s=>{ PANEXOS=s.val()||{};
     const a=document.getElementById('dsAnexos'); if(a&&desigPastaAberta) a.innerHTML=desigAnexosHtml(desigPastaAberta);
